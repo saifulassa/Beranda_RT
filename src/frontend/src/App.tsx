@@ -7,6 +7,8 @@ import Tagihan from './pages/admin/Tagihan';
 import Pembayaran from './pages/admin/Pembayaran';
 import HistoryPembayaran from './pages/admin/HistoryPembayaran';
 import RekapKeuangan from './pages/admin/RekapKeuangan';
+import AdminPengumuman from './pages/admin/AdminPengumuman';
+import AdminUsers from './pages/admin/AdminUsers';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminLayout from './components/AdminLayout';
 
@@ -22,7 +24,8 @@ export default function App() {
         <Route path="/admin/pembayaran" element={<ProtectedRoute><AdminLayout><Pembayaran /></AdminLayout></ProtectedRoute>} />
         <Route path="/admin/history-pembayaran" element={<ProtectedRoute><AdminLayout><HistoryPembayaran /></AdminLayout></ProtectedRoute>} />
         <Route path="/admin/rekap" element={<ProtectedRoute><AdminLayout><RekapKeuangan /></AdminLayout></ProtectedRoute>} />
-        <Route path="/admin/pengumuman" element={<ProtectedRoute><AdminLayout><div className="text-gray-500 py-8 text-center">Pengumuman — coming soon</div></AdminLayout></ProtectedRoute>} />
+        <Route path="/admin/pengumuman" element={<ProtectedRoute><AdminLayout><AdminPengumuman /></AdminLayout></ProtectedRoute>} />
+        <Route path="/admin/users" element={<ProtectedRoute><AdminLayout><AdminUsers /></AdminLayout></ProtectedRoute>} />
         <Route path="/" element={<Navigate to="/admin" replace />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
