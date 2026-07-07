@@ -295,3 +295,75 @@ export async function createBulkPembayaran(items: BulkPembayaranItem[]) {
   }
   return r.json();
 }
+
+// ─── Dashboard ─────────────────────────────────────────
+export interface DashboardData {
+  totalWarga: number;
+  iuranBulanIni: { lunas: number; angsuran: number; belum: number };
+  totalKas: number;
+  totalTunggakan: number;
+  chartData: { bulan: string; total: number }[];
+}
+
+export async function getDashboard(): Promise<DashboardData> {
+  const r = await fetch(`${BASE}/admin/dashboard`);
+  if (!r.ok) throw new Error("Gagal ambil dashboard");
+  return r.json();
+}
+
+// ─── Rekap ──────────────────────────────────────────
+export interface RekapItem {
+  id: number;
+  jumlahBayar: number;
+  sisaSetelah: number;
+  metode: string;
+  keterangan: string;
+  adminId: number;
+  adminNama: string;
+  paidAt: string;
+  tagihanId: number;
+  bulan: string;
+  jumlahFix: number;
+  jumlahTambahan: number;
+  wargaId: number;
+  wargaNama: string;
+  wargaNoRumah: string | null;
+  wargaNoKK: string | null;
+}
+
+export async function getRekap(params: {
+  bulan?: string;
+  tahun?: string;
+  start?: string;
+  end?: string;
+  page?: number;
+  limit?: number;
+}) {
+  const q = new URLSearchParams();
+  if (params.bulan) q.set("bulan", params.bulan);
+  if (params.tahun) q.set("tahun", params.tahun);
+  if (params.start) q.set("start", params.start);
+  if (params.end) q.set("end", params.end);
+  if (params.page) q.set("page", String(params.page));
+  if (params.limit) q.set("limit", String(params.limit));
+  const r = await fetch(`${BASE}/admin/rekap?${q}`);
+  if (!r.ok) throw new Error("Gagal ambil rekap");
+  return r.json() as Promise<{ data: RekapItem[]; total: number; totalPemasukan: number; page: number; limit: number }>;
+}
+
+export async function exportRekapCSV(params: { bulan?: string; tahun?: string; start?: string; end?: string }) {
+  const q = new URLSearchParams();
+  if (params.bulan) q.set("bulan", params.bulan);
+  if (params.tahun) q.set("tahun", params.tahun);
+  if (params.start) q.set("start", params.start);
+  if (params.end) q.set("end", params.end);
+  const r = await fetch(`${BASE}/admin/rekap/export?${q}`);
+  if (!r.ok) throw new Error("Gagal export CSV");
+  const blob = await r.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `rekap-keuangan-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}

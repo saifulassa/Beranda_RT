@@ -16,6 +16,7 @@ import settingRoutes from "./routes/setting";
 import wargaRoutes from "./routes/warga";
 import tagihanRoutes from "./routes/tagihan";
 import pembayaranRoutes from "./routes/pembayaran";
+import rekapRoutes, { dashboardHandler } from "./routes/rekap";
 import * as schema from "./db/schema";
 
 const JWT_SECRET = process.env.JWT_SECRET || "beranda-rt-secret-change-in-production";
@@ -123,6 +124,8 @@ app.route("/api/admin/setting", settingRoutes);
 app.route("/api/admin/warga", wargaRoutes);
 app.route("/api/admin/tagihan", tagihanRoutes);
 app.route("/api/admin/pembayaran", pembayaranRoutes);
+app.route("/api/admin/rekap", rekapRoutes);
+app.get("/api/admin/dashboard", authMiddleware, dashboardHandler);
 
 // ─── SPA static files ────────────────────────────────
 app.use("/*", serveStatic({ root: "./src/frontend/dist" }));
