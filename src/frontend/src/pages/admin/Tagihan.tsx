@@ -68,9 +68,9 @@ export default function TagihanPage() {
 
   const openEdit = async (t: Tagihan) => {
     setEditId(t.id);
-    setFormWargaId(String(t.warga_id));
+    setFormWargaId(String(t.wargaId));
     setFormBulan(t.bulan);
-    setFormTambahan(String(t.jumlah_tambahan || ''));
+    setFormTambahan(String(t.jumlahTambahan || ''));
     setModalMode('edit');
   };
 
@@ -188,17 +188,17 @@ export default function TagihanPage() {
               <tr><td colSpan={8} className="p-6 text-center text-gray-400">Belum ada tagihan</td></tr>
             ) : data.map(t => (
               <tr key={t.id} className="border-b hover:bg-gray-50">
-                <td className="p-3">{t.warga_nama}{t.warga_no_rumah ? ` (${t.warga_no_rumah})` : ''}</td>
+                <td className="p-3">{t.wargaNama}{t.wargaNoRumah ? ` (${t.wargaNoRumah})` : ''}</td>
                 <td className="p-3">{t.bulan}</td>
-                <td className="p-3 text-right">{t.jumlah_fix.toLocaleString()}</td>
-                <td className="p-3 text-right">{t.jumlah_tambahan > 0 ? t.jumlah_tambahan.toLocaleString() : '-'}</td>
-                <td className="p-3 text-right font-medium">{t.jumlah_total.toLocaleString()}</td>
+                <td className="p-3 text-right">{t.jumlahFix.toLocaleString()}</td>
+                <td className="p-3 text-right">{t.jumlahTambahan > 0 ? t.jumlahTambahan.toLocaleString() : '-'}</td>
+                <td className="p-3 text-right font-medium">{t.jumlahTotal.toLocaleString()}</td>
                 <td className="p-3 text-right">{t.sisa > 0 ? t.sisa.toLocaleString() : '-'}</td>
                 <td className="p-3 text-center">{statusBadge(t.status)}</td>
                 <td className="p-3 text-center">
                   <div className="flex gap-1 justify-center">
                     <button onClick={() => openEdit(t)} className="p-1 hover:text-blue-600"><Pencil size={16} /></button>
-                    <button onClick={() => { setDeleteId(t.id); setDeleteNama(t.warga_nama); }} className="p-1 hover:text-red-600"><Trash2 size={16} /></button>
+                    <button onClick={() => { setDeleteId(t.id); setDeleteNama(t.wargaNama); }} className="p-1 hover:text-red-600"><Trash2 size={16} /></button>
                   </div>
                 </td>
               </tr>

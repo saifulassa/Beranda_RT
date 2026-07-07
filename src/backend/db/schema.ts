@@ -42,8 +42,10 @@ export const pembayaran = sqliteTable("pembayaran", {
   tagihanId: integer("tagihan_id").notNull().references(() => tagihan.id),
   jumlahBayar: real("jumlah_bayar").notNull(),
   sisaSetelah: real("sisa_setelah").notNull(),
-  metode: text("metode").default("tunai"), // tunai | transfer
-  catatan: text("catatan"),
+  metode: text("metode").default("tunai"),
+  keterangan: text("keterangan").default(""),
+  adminId: integer("admin_id").references(() => admin.id),
+  paidAt: text("paid_at"),
   createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
 });
 

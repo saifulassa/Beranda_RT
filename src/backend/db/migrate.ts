@@ -40,7 +40,9 @@ export function migrate(sqlite: Database) {
     jumlah_bayar REAL NOT NULL,
     sisa_setelah REAL NOT NULL,
     metode TEXT DEFAULT 'tunai',
-    catatan TEXT,
+    keterangan TEXT DEFAULT '',
+    admin_id INTEGER REFERENCES admin(id),
+    paid_at TEXT,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP
   )`);
   sqlite.run(`CREATE TABLE IF NOT EXISTS pengumuman (
