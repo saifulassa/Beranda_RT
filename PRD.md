@@ -44,7 +44,7 @@ Terdapat 3 peran admin: **Admin**, **Pak RT**, dan **Bendahara RT** dengan hak a
 | Frontend | **React + Vite** | Standar industri, HMR cepat |
 | Styling | **Tailwind CSS** | Utility-first, responsive out-of-the-box |
 | Icons | **lucide-react** | Ringan, koleksi icon lengkap, tree-shakeable |
-| Auth | **JWT + httpOnly cookie** | Aman dari XSS, built-in middleware Hono |
+| Auth | **Username + password**, JWT httpOnly cookie | Sederhana dulu, upgrade ke email nanti |
 | Password Hashing | **`Bun.password`** (bcrypt) | Built-in Bun, tidak perlu dependency tambahan |
 | Grafik | **Chart.js** (via `react-chartjs-2`) | Ringan, cukup untuk laporan keuangan RT |
 | Rate Limiter | **Manual in-memory** (Map-based) | Tidak perlu Redis/DB, cukup untuk skala RT |
@@ -57,7 +57,7 @@ Terdapat 3 peran admin: **Admin**, **Pak RT**, dan **Bendahara RT** dengan hak a
 
 | Fitur | Admin | Pak RT | Bendahara RT |
 |---|---|---|---|
-| Kelola Warga (CRUD) | ✅ Full | 👁 View only | 👁 View only |
+| Kelola Warga (CRUD) | ✅ Full | ✅ Full | 👁 View only |
 | Kelola Tagihan (CRUD) | ✅ Full | 👁 View only | ✅ Full |
 | Input Pembayaran | ✅ | ❌ | ✅ |
 | Tagihan Tambahan (CRUD) | ✅ Full | 👁 View only | ✅ Full |
@@ -304,7 +304,7 @@ CREATE TABLE warga (
 -- ============================================================
 CREATE TABLE admin (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  email       TEXT UNIQUE NOT NULL,
+  username    TEXT UNIQUE NOT NULL,
   nama        TEXT NOT NULL DEFAULT '',
   password    TEXT NOT NULL,             -- bcrypt hash via Bun.password
   role        TEXT NOT NULL DEFAULT 'admin'
@@ -409,9 +409,9 @@ Fungsi: catatPembayaran(tagihan_id, jumlah_bayar, ...)
 
 | Method | Path | Deskripsi |
 |---|---|---|
-| POST | `/api/auth/login` | Login (email + password) → set JWT httpOnly cookie |
+| POST | `/api/auth/login` | Login (username + password) → set JWT httpOnly cookie |
 | POST | `/api/auth/logout` | Hapus cookie |
-| GET | `/api/auth/me` | Cek session → `{admin: {id, nama, email, role}}` atau 401 |
+| GET | `/api/auth/me` | Cek session → `{admin: {id, nama, username, role}}` atau 401 |
 
 ### 7.3 Admin (JWT Required + Role Guard)
 
@@ -465,7 +465,7 @@ Semua endpoint di bawah prefix `/api/admin/`, memerlukan header `Cookie: token=<
 | Method | Path | Fungsi |
 |---|---|---|
 | GET | `/api/admin/users` | List admin |
-| POST | `/api/admin/users` | Tambah admin (body: `{email, nama, password, role}`) |
+| POST | `/api/admin/users` | Tambah admin (body: `{username, nama, password, role}`) |
 | PUT | `/api/admin/users/{id}` | Edit admin |
 | DELETE | `/api/admin/users/{id}` | Hapus admin (proteksi: tidak bisa hapus diri sendiri / admin terakhir) |
 
@@ -499,6 +499,45 @@ Request masuk
 └─ Otherwise → return index.html (React SPA handle routing)
 ```
 
+### 7.6 Auth Flow
+
+```
+[Browser]                         [Hono Backend]
+   │                                    │
+   │ POST /api/auth/login               │
+   │ {username: "admin", password: "admin"}
+   │───────────────────────────────────>│
+   │                                    │ Verify pake Bun.password.verify()
+   │                                    │ Kalo cocok → sign JWT:
+   │                                    │ { sub: id, role: "admin", exp: +7d }
+   │ <── Set-Cookie: token=<JWT>        │
+   │     httpOnly, Secure, SameSite=Lax │
+   │                                    │
+   │ GET /api/auth/me                   │
+   │ Cookie: token=<JWT>                │
+   │───────────────────────────────────>│
+   │                                    │ Middleware verify JWT
+   │ <── {admin: {id, nama, username,   │
+   │       role}}                       │
+   │                                    │
+   │ Request /api/admin/*               │
+   │ Cookie: token=<JWT>                │
+   │───────────────────────────────────>│
+   │                                    │ Middleware verify JWT
+   │                                    │ + role guard (cek role)
+   │ <── response                       │
+```
+
+**Kenapa httpOnly cookie?**
+- Ga bisa dibaca JavaScript → aman dari XSS
+- Otomatis dikirim browser tiap request
+- Frontend cuma perlu cek `GET /api/auth/me` → 401 = redirect login
+
+**Dependency:**
+- `Bun.password.hash()` / `Bun.password.verify()` — built-in Bun
+- `@hono/jwt` — sign + verify JWT
+- `hono/cookie` — setCookie/getCookie
+
 Implementasi di Hono entry:
 
 ```ts
@@ -520,7 +559,7 @@ Saat pertama kali aplikasi dijalankan, seeder otomatis mengecek apakah sudah ada
 
 | Field | Value |
 |---|---|
-| email | `admin` |
+| username | `admin` |
 | nama | `Admin RT` |
 | password | `admin` (bcrypt hash via `Bun.password.hash`) |
 | role | `admin` |
@@ -673,7 +712,7 @@ services:
 | Pertanyaan | Keputusan |
 |---|---|
 | **Admin pertama darimana?** | Hardcoded seeder: user `admin`, pass `admin`. Bisa ganti password dari dashboard. |
-| **Auth pakai apa?** | Email + password (bcrypt via `Bun.password`), JWT httpOnly cookie. Skip Google OAuth (YAGNI). |
+| **Auth pakai apa?** | Username + password (bcrypt via `Bun.password`), JWT httpOnly cookie. Skip email dulu, upgrade nanti. |
 | **Database?** | SQLite via `bun:sqlite`. Backup cukup copy 1 file. |
 | **Framework backend?** | Hono (Bun-native, mature, multi-runtime). |
 | **Container?** | Single container, multi-stage Docker build. |
