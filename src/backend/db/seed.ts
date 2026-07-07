@@ -26,6 +26,8 @@ export async function seed(db: any, sqlite: Database) {
     ["no_rekening", "1234567890 - Bank ABC"],
     ["iuran_default", "50000"],
     ["tahun_aktif", "2026"],
+    ["rt_kontak", "081234567890 / rw03sukamaju@gmail.com"],
+    ["rt_tagline", "Bergerak Bersama, Membangun Masyarakat"],
   ];
   for (const [k, v] of settings) {
     sqlite.run("INSERT INTO setting (key, value) VALUES (?, ?)", [k, v]);

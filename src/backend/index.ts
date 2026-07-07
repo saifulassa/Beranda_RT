@@ -51,8 +51,36 @@ app.get("/api", async (c) => {
   });
 });
 
-app.get("/api/cek-iuran", rateLimit(10, 60_000), async (c) => {
-  return c.json({ warga: null, tagihan: [] });
+app.post("/api/cek-iuran", rateLimit(10, 60_000), async (c) => {
+  const { nama, no_rumah } = await c.req.json();
+  if (!nama || !no_rumah) return c.json({ error: "Nama dan No Rumah harus diisi" }, 400);
+
+  const warga = sqlite.query(
+    "SELECT id, nama, no_rumah, nik, alamat FROM warga WHERE nama LIKE ? AND no_rumah = ?"
+  ).all(`%${nama}%`, no_rumah) as any[];
+
+  if (warga.length === 0) return c.json({ warga: [], tagihan: [] });
+
+  const ids = warga.map((w: any) => w.id);
+  const tagihan = sqlite.query(
+    `SELECT t.id, t.warga_id, t.bulan, t.jumlah_fix, t.jumlah_tambahan, t.sisa, t.status,
+            w.nama AS warga_nama, w.no_rumah
+     FROM tagihan t JOIN warga w ON t.warga_id = w.id
+     WHERE t.warga_id IN (${ids.map(() => "?").join(",")})
+     ORDER BY t.bulan DESC`
+  ).all(...ids) as any[];
+
+  const tagihanIds = tagihan.map((t: any) => t.id);
+  let pembayaran: any[] = [];
+  if (tagihanIds.length > 0) {
+    pembayaran = sqlite.query(
+      `SELECT p.*, t.bulan FROM pembayaran p JOIN tagihan t ON p.tagihan_id = t.id
+       WHERE p.tagihan_id IN (${tagihanIds.map(() => "?").join(",")})
+       ORDER BY p.paid_at DESC`
+    ).all(...tagihanIds) as any[];
+  }
+
+  return c.json({ warga, tagihan, pembayaran });
 });
 
 app.get("/api/pengumuman", async (c) => {
@@ -69,6 +97,22 @@ app.get("/api/pengumuman", async (c) => {
   ).get() as any;
 
   return c.json({ data, total: total.count, page, limit });
+});
+
+app.get("/api/pengumuman/:id", async (c) => {
+  const id = parseInt(c.req.param("id"));
+  const p = sqlite.query(
+    "SELECT id, judul, isi, status, created_at, updated_at FROM pengumuman WHERE id = ? AND status = 'published'"
+  ).get(id) as any;
+  if (!p) return c.json({ error: "Pengumuman tidak ditemukan" }, 404);
+  return c.json(p);
+});
+
+app.get("/api/setting/publik", async (c) => {
+  const rows = sqlite.query("SELECT key, value FROM setting WHERE key IN ('nama_rt','alamat','rt_kontak','rt_tagline')").all() as any[];
+  const data: Record<string, string> = {};
+  for (const r of rows) data[r.key] = r.value;
+  return c.json({ data });
 });
 
 // ─── Auth ────────────────────────────────────────────
