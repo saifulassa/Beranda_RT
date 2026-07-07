@@ -117,3 +117,101 @@ export async function getStats() {
   if (!r.ok) return null;
   return r.json();
 }
+
+// ─── Tagihan ─────────────────────────────────────────
+export interface Tagihan {
+  id: number;
+  warga_id: number;
+  warga_nama: string;
+  warga_no_rumah: string | null;
+  bulan: string;
+  jumlah_fix: number;
+  jumlah_tambahan: number;
+  jumlah_total: number;
+  sisa: number;
+  status: string;
+  created_at?: string;
+}
+
+export async function getTagihan(params: {
+  search?: string;
+  bulan?: string;
+  status?: string;
+  page?: number;
+  limit?: number;
+}) {
+  const q = new URLSearchParams();
+  if (params.search) q.set("search", params.search);
+  if (params.bulan) q.set("bulan", params.bulan);
+  if (params.status) q.set("status", params.status);
+  if (params.page) q.set("page", String(params.page));
+  if (params.limit) q.set("limit", String(params.limit));
+  const r = await fetch(`${BASE}/admin/tagihan?${q}`);
+  if (!r.ok) throw new Error("Gagal ambil tagihan");
+  return r.json() as Promise<{
+    data: Tagihan[];
+    total: number;
+    page: number;
+    limit: number;
+  }>;
+}
+
+export async function createTagihan(data: {
+  warga_id: number;
+  bulan: string;
+  jumlah_tambahan?: number;
+}) {
+  const r = await fetch(`${BASE}/admin/tagihan`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({ error: "Gagal simpan" }));
+    throw new Error(err.error || "Gagal simpan");
+  }
+  return r.json();
+}
+
+export async function updateTagihan(
+  id: number,
+  data: { jumlah_tambahan: number }
+) {
+  const r = await fetch(`${BASE}/admin/tagihan/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({ error: "Gagal update" }));
+    throw new Error(err.error || "Gagal update");
+  }
+  return r.json();
+}
+
+export async function deleteTagihan(id: number) {
+  const r = await fetch(`${BASE}/admin/tagihan/${id}`, { method: "DELETE" });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({ error: "Gagal hapus" }));
+    throw new Error(err.error || "Gagal hapus");
+  }
+}
+
+export async function generateBulkTagihan(bulan: string) {
+  const r = await fetch(`${BASE}/admin/tagihan/generate-bulk`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ bulan }),
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({ error: "Gagal generate" }));
+    throw new Error(err.error || "Gagal generate");
+  }
+  return r.json() as Promise<{
+    ok: boolean;
+    created: number;
+    skipped: number;
+    bulan: string;
+    iuran_fix: number;
+  }>;
+}

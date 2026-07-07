@@ -14,6 +14,7 @@ import { authMiddleware } from "./middleware/auth";
 import { errorHandler } from "./middleware/error-handler";
 import settingRoutes from "./routes/setting";
 import wargaRoutes from "./routes/warga";
+import tagihanRoutes from "./routes/tagihan";
 import * as schema from "./db/schema";
 
 const JWT_SECRET = process.env.JWT_SECRET || "beranda-rt-secret-change-in-production";
@@ -119,6 +120,7 @@ app.post("/api/auth/logout", (c) => {
 // ─── Admin routes ──────────────────────────────────
 app.route("/api/admin/setting", settingRoutes);
 app.route("/api/admin/warga", wargaRoutes);
+app.route("/api/admin/tagihan", tagihanRoutes);
 
 // ─── SPA static files ────────────────────────────────
 app.use("/*", serveStatic({ root: "./src/frontend/dist" }));
