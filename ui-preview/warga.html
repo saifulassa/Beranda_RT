@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Warga — Admin Preview</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: { extend: { colors: { github: { bg: '#0d1117', card: '#161b22', border: '#30363d', text: '#c9d1d9', muted: '#8b949e', blue: '#1f6feb', green: '#3fb950', red: '#f85149' } } } }
+}
+</script>
+<style>
+body { background: #0d1117; color: #c9d1d9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 0; }
+.card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; }
+.sidebar { background: #161b22; border-right: 1px solid #30363d; width: 240px; min-height: 100vh; position: fixed; top: 0; left: 0; }
+.sidebar-item { display: flex; align-items: center; gap: 10px; padding: 10px 16px; color: #8b949e; border-radius: 6px; font-size: 14px; cursor: pointer; }
+.sidebar-item:hover, .sidebar-item.active { background: rgba(31,111,235,0.1); color: #1f6feb; }
+.main { margin-left: 240px; padding: 24px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; padding: 10px 8px; color: #8b949e; font-weight: 500; border-bottom: 1px solid #30363d; }
+td { padding: 10px 8px; border-bottom: 1px solid #30363d; }
+td:last-child { text-align: right; }
+.btn-blue { background: #1f6feb; color: #fff; padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; }
+.btn-blue:hover { background: #388bfd; }
+.btn-sm { padding: 4px 10px; font-size: 12px; border-radius: 4px; cursor: pointer; border: 1px solid #30363d; background: transparent; color: #c9d1d9; }
+.btn-sm:hover { border-color: #8b949e; }
+.btn-red { background: transparent; border: 1px solid #f85149; color: #f85149; padding: 4px 10px; font-size: 12px; border-radius: 4px; cursor: pointer; }
+.btn-red:hover { background: rgba(248,81,73,0.1); }
+.input-search { background: #0d1117; border: 1px solid #30363d; border-radius: 6px; padding: 8px 12px; color: #c9d1d9; width: 250px; }
+.input-search:focus { border-color: #1f6feb; outline: none; }
+.pagination { display: flex; gap: 4px; justify-content: center; margin-top: 16px; }
+.page-btn { padding: 6px 12px; border: 1px solid #30363d; border-radius: 4px; font-size: 13px; cursor: pointer; color: #8b949e; background: transparent; }
+.page-btn.active { background: #1f6feb; color: #fff; border-color: #1f6feb; }
+/* Modal */
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 50; }
+.modal-content { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; width: 100%; max-width: 480px; }
+.input-field { background: #0d1117; border: 1px solid #30363d; border-radius: 6px; padding: 8px 12px; color: #c9d1d9; width: 100%; }
+.input-field:focus { border-color: #1f6feb; outline: none; }
+.open-modal-btn { background: #1f6feb; color: #fff; padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; }
+</style>
+</head>
+<body>
+<div class="sidebar">
+  <div class="p-4 border-b border-[#30363d]">
+    <div class="flex items-center gap-2"><span class="font-bold text-lg">🏠 Beranda RT</span></div>
+    <div class="text-[#8b949e] text-xs mt-1">Panel Admin</div>
+  </div>
+  <div class="p-3 space-y-1 mt-2">
+    <div class="sidebar-item">📊 Dashboard</div>
+    <div class="sidebar-item active">👥 Warga</div>
+    <div class="sidebar-item">📋 Tagihan</div>
+    <div class="sidebar-item">💰 Pembayaran</div>
+    <div class="sidebar-item">📢 Pengumuman</div>
+    <div class="sidebar-item">📈 Rekap Keuangan</div>
+    <div class="sidebar-item">⚙️ Pengaturan</div>
+    <div class="sidebar-item">👤 Kelola Admin</div>
+    <div class="sidebar-item" style="margin-top:24px;">🚪 Keluar</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="flex justify-between items-center mb-6">
+    <h1 class="text-xl font-bold">👥 Data Warga</h1>
+    <div class="flex gap-2">
+      <input type="text" class="input-search" placeholder="Cari nama, alamat, no rumah...">
+      <button class="open-modal-btn">+ Tambah Warga</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Nama</th>
+          <th>Alamat</th>
+          <th>No. Rumah</th>
+          <th>No. Telp</th>
+          <th>Status Iuran</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="font-medium">Budi Santoso</td>
+          <td>Jl. Mawar No. 12</td>
+          <td>12</td>
+          <td>0812-3456-7891</td>
+          <td><span class="px-2 py-0.5 rounded text-xs" style="background:rgba(63,185,80,0.15);color:#3fb950;">Lunas</span></td>
+          <td><button class="btn-sm">✏️</button> <button class="btn-red">🗑️</button></td>
+        </tr>
+        <tr>
+          <td class="font-medium">Slamet Riyadi</td>
+          <td>Jl. Mawar No. 3</td>
+          <td>03</td>
+          <td>0856-7890-1234</td>
+          <td><span class="px-2 py-0.5 rounded text-xs" style="background:rgba(248,81,73,0.15);color:#f85149;">Belum</span></td>
+          <td><button class="btn-sm">✏️</button> <button class="btn-red">🗑️</button></td>
+        </tr>
+        <tr>
+          <td class="font-medium">Supriyatin</td>
+          <td>Jl. Mawar No. 7</td>
+          <td>07</td>
+          <td>-</td>
+          <td><span class="px-2 py-0.5 rounded text-xs" style="background:rgba(210,153,34,0.15);color:#d29922;">Angsuran</span></td>
+          <td><button class="btn-sm">✏️</button> <button class="btn-red">🗑️</button></td>
+        </tr>
+        <tr>
+          <td class="font-medium">Hendra Gunawan</td>
+          <td>Jl. Mawar No. 21</td>
+          <td>21</td>
+          <td>0813-4567-8901</td>
+          <td><span class="px-2 py-0.5 rounded text-xs" style="background:rgba(248,81,73,0.15);color:#f85149;">Belum</span></td>
+          <td><button class="btn-sm">✏️</button> <button class="btn-red">🗑️</button></td>
+        </tr>
+        <tr>
+          <td class="font-medium">Dewi Sartika</td>
+          <td>Jl. Mawar No. 15</td>
+          <td>15</td>
+          <td>0821-6789-0123</td>
+          <td><span class="px-2 py-0.5 rounded text-xs" style="background:rgba(63,185,80,0.15);color:#3fb950;">Lunas</span></td>
+          <td><button class="btn-sm">✏️</button> <button class="btn-red">🗑️</button></td>
+        </tr>
+        <tr>
+          <td class="font-medium">Agus Salim</td>
+          <td>Jl. Mawar No. 5</td>
+          <td>05</td>
+          <td>0857-8901-2345</td>
+          <td><span class="px-2 py-0.5 rounded text-xs" style="background:rgba(210,153,34,0.15);color:#d29922;">Angsuran</span></td>
+          <td><button class="btn-sm">✏️</button> <button class="btn-red">🗑️</button></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="pagination">
+      <span class="page-btn">‹</span>
+      <span class="page-btn active">1</span>
+      <span class="page-btn">2</span>
+      <span class="page-btn">3</span>
+      <span class="page-btn">›</span>
+    </div>
+  </div>
+</div>
+
+<!-- Modal overlay (hidden by default, shown for preview) -->
+<div class="modal" style="display:none;">
+  <div class="modal-content">
+    <div class="flex justify-between items-center mb-4">
+      <h2 class="text-lg font-bold">Tambah Warga</h2>
+      <button class="text-[#8b949e] text-xl hover:text-[#c9d1d9]" onclick="this.closest('.modal').style.display='none'">✕</button>
+    </div>
+    <div class="grid grid-cols-2 gap-4 mb-4">
+      <div class="col-span-2">
+        <label class="block text-sm mb-1">Nama Lengkap <span class="text-[#f85149]">*</span></label>
+        <input class="input-field" placeholder="Nama warga">
+      </div>
+      <div>
+        <label class="block text-sm mb-1">Alamat</label>
+        <input class="input-field" placeholder="Cth: Jl. Mawar No. 12">
+      </div>
+      <div>
+        <label class="block text-sm mb-1">No. Rumah</label>
+        <input class="input-field" placeholder="Cth: 12">
+      </div>
+      <div>
+        <label class="block text-sm mb-1">No. Telepon</label>
+        <input class="input-field" placeholder="Cth: 0812-3456-7890">
+      </div>
+      <div>
+        <label class="block text-sm mb-1">Email</label>
+        <input class="input-field" placeholder="email@example.com">
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 mt-4">
+      <button class="btn-sm" onclick="this.closest('.modal').style.display='none'">Batal</button>
+      <button class="btn-blue">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Show modal on button click (interactive preview)
+document.querySelector('.open-modal-btn')?.addEventListener('click', () => {
+  document.querySelector('.modal').style.display = 'flex';
+});
+</script>
+</body>
+</html>
