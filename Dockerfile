@@ -16,7 +16,6 @@ RUN bun install --frozen-lockfile --production
 
 # Backend source
 COPY src/backend/ ./src/backend/
-COPY src/shared/ ./src/shared/
 
 # Frontend build artifacts
 COPY --from=frontend-build /app/frontend/dist ./src/frontend/dist/

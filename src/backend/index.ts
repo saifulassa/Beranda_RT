@@ -11,6 +11,7 @@ import { migrate } from "./db/migrate";
 import { seed } from "./db/seed";
 import { rateLimit } from "./middleware/rate-limit";
 import { authMiddleware } from "./middleware/auth";
+import { errorHandler } from "./middleware/error-handler";
 import * as schema from "./db/schema";
 
 const JWT_SECRET = process.env.JWT_SECRET || "beranda-rt-secret-change-in-production";
@@ -21,6 +22,7 @@ migrate(sqlite);
 await seed(db, sqlite);
 
 const app = new Hono();
+app.onError(errorHandler);
 app.use("/api/*", cors());
 app.use("/api/auth/login", rateLimit(5, 60_000));
 

@@ -1,27 +1,29 @@
-import { useEffect, useState } from 'react'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import Login from './pages/Login';
+import Dashboard from './pages/Dashboard';
+import ProtectedRoute from './components/ProtectedRoute';
+import AdminLayout from './components/AdminLayout';
 
-function App() {
-  const [data, setData] = useState<any>(null)
-
-  useEffect(() => {
-    fetch('/api')
-      .then((r) => r.json())
-      .then(setData)
-      .catch(() => setData({ error: 'API not available' }))
-  }, [])
-
+export default function App() {
   return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-      <div className="p-8">
-        <h1 className="text-2xl font-bold mb-4 text-gray-800">Beranda RT</h1>
-        {data ? (
-          <pre className="text-sm text-gray-600">{JSON.stringify(data, null, 2)}</pre>
-        ) : (
-          <p className="text-gray-500">Loading...</p>
-        )}
-      </div>
-    </div>
-  )
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route
+          path="/admin/*"
+          element={
+            <ProtectedRoute>
+              <AdminLayout>
+                <Routes>
+                  <Route index element={<Dashboard />} />
+                  {/* ponytail: tambah route lain pas phase berikutnya */}
+                </Routes>
+              </AdminLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    </BrowserRouter>
+  );
 }
-
-export default App
