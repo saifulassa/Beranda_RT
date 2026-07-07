@@ -10,13 +10,15 @@ import { sqlite } from "./db";
 import { migrate } from "./db/migrate";
 import { seed } from "./db/seed";
 import { rateLimit } from "./middleware/rate-limit";
-import { authMiddleware } from "./middleware/auth";
+import { authMiddleware, roleGuard } from "./middleware/auth";
 import { errorHandler } from "./middleware/error-handler";
 import settingRoutes from "./routes/setting";
 import wargaRoutes from "./routes/warga";
 import tagihanRoutes from "./routes/tagihan";
 import pembayaranRoutes from "./routes/pembayaran";
 import rekapRoutes, { dashboardHandler } from "./routes/rekap";
+import pengumumanRoutes from "./routes/pengumuman";
+import usersRoutes from "./routes/users";
 import * as schema from "./db/schema";
 
 const JWT_SECRET = process.env.JWT_SECRET || "beranda-rt-secret-change-in-production";
@@ -125,7 +127,9 @@ app.route("/api/admin/warga", wargaRoutes);
 app.route("/api/admin/tagihan", tagihanRoutes);
 app.route("/api/admin/pembayaran", pembayaranRoutes);
 app.route("/api/admin/rekap", rekapRoutes);
-app.get("/api/admin/dashboard", authMiddleware, dashboardHandler);
+app.get("/api/admin/dashboard", authMiddleware, roleGuard("admin", "pak_rt", "bendahara"), dashboardHandler);
+app.route("/api/admin/pengumuman", pengumumanRoutes);
+app.route("/api/admin/users", usersRoutes);
 
 // ─── SPA static files ────────────────────────────────
 app.use("/*", serveStatic({ root: "./src/frontend/dist" }));

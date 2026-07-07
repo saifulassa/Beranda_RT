@@ -367,3 +367,97 @@ export async function exportRekapCSV(params: { bulan?: string; tahun?: string; s
   a.click();
   URL.revokeObjectURL(url);
 }
+
+// ─── Pengumuman ─────────────────────────────────────
+export interface Pengumuman {
+  id: number;
+  judul: string;
+  isi: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export async function getPengumuman(page = 1, limit = 20) {
+  const r = await fetch(`${BASE}/admin/pengumuman?page=${page}&limit=${limit}`);
+  if (!r.ok) throw new Error("Gagal ambil pengumuman");
+  return r.json() as Promise<{ data: Pengumuman[]; total: number; page: number; limit: number }>;
+}
+
+export async function getPengumumanDetail(id: number) {
+  const r = await fetch(`${BASE}/admin/pengumuman/${id}`);
+  if (!r.ok) throw new Error("Not found");
+  return r.json() as Promise<Pengumuman>;
+}
+
+export async function createPengumuman(data: { judul: string; isi: string; status?: string }) {
+  const r = await fetch(`${BASE}/admin/pengumuman`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!r.ok) throw new Error("Gagal simpan");
+  return r.json();
+}
+
+export async function updatePengumuman(id: number, data: { judul?: string; isi?: string; status?: string }) {
+  const r = await fetch(`${BASE}/admin/pengumuman/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!r.ok) throw new Error("Gagal update");
+  return r.json();
+}
+
+export async function deletePengumuman(id: number) {
+  const r = await fetch(`${BASE}/admin/pengumuman/${id}`, { method: "DELETE" });
+  if (!r.ok) throw new Error("Gagal hapus");
+}
+
+// ─── Admin Users ─────────────────────────────────────
+export interface AdminUserFull {
+  id: number;
+  username: string;
+  nama: string;
+  role: string;
+  created_at: string;
+  last_login: string | null;
+}
+
+export async function getUsers() {
+  const r = await fetch(`${BASE}/admin/users`);
+  if (!r.ok) throw new Error("Gagal ambil users");
+  return r.json() as Promise<{ data: AdminUserFull[] }>;
+}
+
+export async function createUser(data: { username: string; nama: string; password: string; role?: string }) {
+  const r = await fetch(`${BASE}/admin/users`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({ error: "Gagal simpan" }));
+    throw new Error(err.error || "Gagal simpan");
+  }
+  return r.json();
+}
+
+export async function updateUser(id: number, data: { nama?: string; password?: string; role?: string }) {
+  const r = await fetch(`${BASE}/admin/users/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!r.ok) throw new Error("Gagal update");
+  return r.json();
+}
+
+export async function deleteUser(id: number) {
+  const r = await fetch(`${BASE}/admin/users/${id}`, { method: "DELETE" });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({ error: "Gagal hapus" }));
+    throw new Error(err.error || "Gagal hapus");
+  }
+}

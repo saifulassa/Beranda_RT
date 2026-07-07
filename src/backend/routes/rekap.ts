@@ -1,7 +1,9 @@
 import { Hono } from "hono";
+import { authMiddleware, roleGuard } from "../middleware/auth";
 import { sqlite } from "../db";
 
 const app = new Hono();
+app.use("*", authMiddleware, roleGuard("admin", "pak_rt", "bendahara"));
 
 // ─── Dashboard stats ───────────────────────────────────
 export const dashboardHandler = async (c: any) => {
