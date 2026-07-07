@@ -461,3 +461,49 @@ export async function deleteUser(id: number) {
     throw new Error(err.error || "Gagal hapus");
   }
 }
+
+// ─── Publik ──────────────────────────────────────────
+export interface PengumumanPublik {
+  id: number; judul: string; isi: string; status: string; created_at: string; updated_at: string;
+}
+
+export async function getPengumumanPublik(page = 1, limit = 10) {
+  const r = await fetch(`${BASE}/pengumuman?page=${page}&limit=${limit}`);
+  if (!r.ok) throw new Error("Gagal ambil pengumuman");
+  return r.json() as Promise<{ data: PengumumanPublik[]; total: number; page: number; limit: number }>;
+}
+
+export async function getPengumumanPublikDetail(id: number) {
+  const r = await fetch(`${BASE}/pengumuman/${id}`);
+  if (!r.ok) throw new Error("Pengumuman tidak ditemukan");
+  return r.json() as Promise<PengumumanPublik>;
+}
+
+export interface SettingPublik { nama_rt: string; alamat: string; rt_kontak: string; rt_tagline: string; }
+
+export async function getSettingPublik() {
+  const r = await fetch(`${BASE}/setting/publik`);
+  return r.json() as Promise<{ data: SettingPublik }>;
+}
+
+export interface WargaCek { id: number; nama: string; no_rumah: string; nik: string | null; alamat: string | null; }
+export interface TagihanCek {
+  id: number; warga_id: number; bulan: string; jumlah_fix: number; jumlah_tambahan: number;
+  sisa: number; status: string; warga_nama: string; no_rumah: string;
+}
+export interface PembayaranCek {
+  id: number; tagihan_id: number; jumlah_bayar: number; sisa_setelah: number;
+  metode: string; paid_at: string; bulan: string;
+}
+
+export async function cekIuran(nama: string, no_rumah: string) {
+  const r = await fetch(`${BASE}/cek-iuran`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ nama, no_rumah }),
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({ error: "Gagal cek iuran" }));
+    throw new Error(err.error || "Gagal cek iuran");
+  }
+  return r.json() as Promise<{ warga: WargaCek[]; tagihan: TagihanCek[]; pembayaran: PembayaranCek[] }>;
+}
