@@ -1,15 +1,35 @@
 # PRD: Beranda_RT
 
-> Portal manajemen RT digital — ngurusin warga, iuran, pengumuman, dan keuangan RT.
-> Domain: `disnakersmg.web.id`
+> **Portal Manajemen RT Digital** — mengelola data warga, iuran, pengumuman, dan keuangan RT secara terpusat.
+> Domain: `disnakersmg.web.id` (via Cloudflare Tunnel)
+
+---
+
+## Daftar Isi
+
+- [1. Tujuan](#1-tujuan)
+- [2. Tech Stack](#2-tech-stack)
+- [3. Role & Hak Akses](#3-role--hak-akses)
+- [4. Fitur Detail](#4-fitur-detail)
+- [5. Struktur Project](#5-struktur-project)
+- [6. Data Model](#6-data-model)
+- [7. API Routes](#7-api-routes)
+- [8. Seeder](#8-seeder)
+- [9. Rate Limiter](#9-rate-limiter)
+- [10. Docker](#10-docker)
+- [11. Tahapan (Phases)](#11-tahapan-phases)
+- [12. Open Questions (Resolved)](#12-open-questions-resolved)
 
 ---
 
 ## 1. Tujuan
 
-Sistem informasi RT berbasis web yang memudahkan:
-- **Warga** — lihat pengumuman & cek tagihan iuran tanpa ribet
-- **Admin/Pak RT/Bendahara** — kelola data warga, iuran, keuangan, dan pengumuman dari satu dashboard
+Sistem informasi RT berbasis web yang memudahkan dua sisi pengguna:
+
+- **Warga (Publik)** — melihat pengumuman dan mengecek tagihan iuran bulanan cukup dengan nama + nomor rumah.
+- **Admin (Login)** — mengelola data warga, tagihan iuran, pembayaran, rekap keuangan, dan pengumuman dari satu dashboard.
+
+Terdapat 3 peran admin: **Admin**, **Pak RT**, dan **Bendahara RT** dengan hak akses berbeda.
 
 ---
 
@@ -17,17 +37,19 @@ Sistem informasi RT berbasis web yang memudahkan:
 
 | Layer | Pilihan | Alasan |
 |---|---|---|
-| Runtime | **Bun** | All-in-one: runtime + package manager + test runner + TS compiler |
-| Backend | **Hono** | Ringan, Bun-native, mature, multi-runtime, type-safe |
-| ORM | **Drizzle ORM** | Type-safe, migrasi native, support SQLite |
-| Database | **SQLite** (`bun:sqlite`) | Zero dep, backup 1 file, ga perlu container DB |
-| Frontend | **React + Vite** | Standar industri, fast refresh |
-| Styling | **Tailwind CSS** | Utility-first, responsive |
-| Icons | **lucide-react** | Ringan, banyak pilihan |
-| Auth | **JWT + httpOnly cookie** | Built-in Hono middleware |
-| Grafik | **Chart.js** (via react-chartjs-2) | Ringan, cukup untuk laporan RT |
-| Deploy | **Docker** | Multi-stage: build frontend → serve static via Hono |
-| Domain | **disnakersmg.web.id** via **Cloudflare Tunnel** | |
+| Runtime | **Bun** | All-in-one: runtime, package manager, test runner, TypeScript compiler |
+| Backend Framework | **Hono** | Ringan, Bun-native, mature (v4), multi-runtime, type-safe |
+| ORM | **Drizzle ORM** | Type-safe, migrasi native, zero-config untuk SQLite |
+| Database | **SQLite** (via `bun:sqlite`) | Zero dependency, backup cukup copy 1 file, tidak perlu container DB terpisah |
+| Frontend | **React + Vite** | Standar industri, HMR cepat |
+| Styling | **Tailwind CSS** | Utility-first, responsive out-of-the-box |
+| Icons | **lucide-react** | Ringan, koleksi icon lengkap, tree-shakeable |
+| Auth | **JWT + httpOnly cookie** | Aman dari XSS, built-in middleware Hono |
+| Password Hashing | **`Bun.password`** (bcrypt) | Built-in Bun, tidak perlu dependency tambahan |
+| Grafik | **Chart.js** (via `react-chartjs-2`) | Ringan, cukup untuk laporan keuangan RT |
+| Rate Limiter | **Manual in-memory** (Map-based) | Tidak perlu Redis/DB, cukup untuk skala RT |
+| Container | **Docker** (multi-stage) | Build frontend + backend dalam 1 image |
+| Deploy | **docker-compose** + **Cloudflare Tunnel** | Single container, SQLite persist via volume |
 
 ---
 
@@ -35,81 +57,96 @@ Sistem informasi RT berbasis web yang memudahkan:
 
 | Fitur | Admin | Pak RT | Bendahara RT |
 |---|---|---|---|
-| Kelola Warga (CRUD) | ✅ Full | ✅ View only | ✅ View only |
-| Kelola Tagihan (CRUD) | ✅ Full | ✅ View only | ✅ Full |
+| Kelola Warga (CRUD) | ✅ Full | 👁 View only | 👁 View only |
+| Kelola Tagihan (CRUD) | ✅ Full | 👁 View only | ✅ Full |
 | Input Pembayaran | ✅ | ❌ | ✅ |
-| Tagihan Tambahan (CRUD) | ✅ Full | ✅ View only | ✅ Full |
+| Tagihan Tambahan (CRUD) | ✅ Full | 👁 View only | ✅ Full |
 | Rekap Keuangan | ✅ View | ✅ View | ✅ View |
-| Pengumuman (CRUD) | ✅ Full | ✅ Full | ✅ View |
+| Pengumuman (CRUD) | ✅ Full | ✅ Full | 👁 View only |
 | Kelola Admin/User | ✅ Full | ❌ | ❌ |
-| Kelola Setting RT | ✅ Full | ❌ | ❌ |
+| Setting RT | ✅ Full | ❌ | ❌ |
 | Export Data (CSV) | ✅ | ✅ | ✅ |
 
 ---
 
 ## 4. Fitur Detail
 
-### 4.1 Halaman Publik (No Login)
+### 4.1 Halaman Publik (Tanpa Login)
 
 | Halaman | Deskripsi |
 |---|---|
-| **Beranda** | Hero + info RT + link cepat (pengumuman, cek iuran, kontak) |
-| **Pengumuman** | Daftar pengumuman, sorting by date, pagination |
-| **Cek Iuran** | Form input Nama + No Rumah → tampilkan status tagihan per bulan + histori bayar |
-| **Tentang RT** | Profil RT (dinamis dari tabel setting), struktur kepengurusan |
+| **Beranda** (`/`) | Hero section + informasi RT + link cepat (pengumuman, cek iuran, tentang RT) |
+| **Pengumuman** (`/pengumuman`) | Daftar pengumuman dari admin, diurutkan berdasarkan tanggal, pagination |
+| **Detail Pengumuman** (`/pengumuman/:id`) | Isi pengumuman lengkap |
+| **Cek Iuran** (`/cek-iuran`) | Form input Nama + No Rumah → menampilkan status tagihan per bulan dan histori pembayaran |
+| **Tentang RT** (`/tentang`) | Profil RT (dinamis dari tabel setting), struktur kepengurusan, kontak |
 
-### 4.2 Dashboard Admin (Login Required)
+### 4.2 Dashboard Admin (Login Wajib)
 
-#### Dashboard Utama
-- Kartu statistik: total warga, iuran bulan ini (lunas/angsuran/belum), total kas, tunggakan
+#### Dashboard Utama (`/admin`)
+- Kartu statistik: total warga, iuran bulan berjalan (lunas/angsuran/belum), total kas, total tunggakan
 - Grafik iuran bulan berjalan (Chart.js)
 
-#### Manajemen Warga
-- Tabel data warga (nama, alamat, no rumah, no telp, email)
-- Search + filter: nama / alamat / no rumah
-- CRUD: modal form, validasi input
+#### Manajemen Warga (`/admin/warga`)
+- Tabel data warga: nama, alamat, no rumah, no telp, email
+- Pencarian + filter: nama / alamat / no rumah
+- CRUD via modal form dengan validasi input
+- Pagination (data per halaman)
 
-#### Manajemen Tagihan Iuran
-Tagihan iuran terdiri dari 2 komponen per bulan:
-- **Iuran tetap** (bulanan) — jumlah default dari tabel setting
-- **Tagihan tambahan** — variabel tiap bulan (opsional, misal: denda, iuran sampah, sumbangan)
+#### Manajemen Tagihan (`/admin/tagihan`)
+Tagihan iuran terdiri dari **2 komponen** per bulan:
 
-**Generate tagihan bulk** — satu klik generate iuran bulan ini buat semua warga
-- Ambil `jumlah_fix` dari tabel setting
-- Bisa tambah tagihan tambahan per warga atau global
-- Tabel tagihan: warga, bulan, jumlah_fix, jumlah_tambahan, total, sisa, status
-- Filter: bulan/tahun, status (belum/angsuran/lunas)
-- Edit tagihan individual
+| Komponen | Sumber | Bersifat |
+|---|---|---|
+| **Iuran Tetap (Fix)** | Default dari tabel setting (`iuran_fix`) | Sama untuk semua warga (snapshot saat generate) |
+| **Tagihan Tambahan** | Input manual per tagihan | Variabel, opsional per bulan atau per warga |
 
-#### Pembayaran
-Fitur:
-- **Catat bayar manual** — cari warga → pilih tagihan → input jumlah bayar + metode (tunai/transfer)
-- **Partial payment** — bayar sebagian (sisa otomatis terhitung)
-- **Bayar multi-bulan** — pilih beberapa bulan sekaligus (misal bayar 1 tahun langsung) — create pembayaran per tagihan dalam 1 form
-- **Overpayment** — kalo bayar lebih, sisa jadi negatif? No — jumlah_bayar dibatesin max = sisa tagihan. Kalo mau bayar 1 tahun, select multiple tagihan aja
-- Riwayat pembayaran per warga (tabel timeline)
+Alur:
 
-#### Rekap Keuangan
-- Total pemasukan per bulan/tahun
+1. **Generate Bulk** — satu klik generate tagihan bulan ini untuk semua warga
+   - Ambil `jumlah_fix` dari tabel `setting`
+   - Buat 1 record `tagihan` per warga dengan `jumlah_tambahan = 0`
+   - Admin bisa edit `jumlah_tambahan` per tagihan setelah generate
+2. **Filter** — berdasarkan bulan/tahun, status (belum/angsuran/lunas), warga
+3. **Edit Individual** — ubah `jumlah_tambahan`, ubah `jumlah_fix`
+4. **Hapus Tagihan** — hanya jika belum ada pembayaran
+
+#### Pembayaran (`/admin/pembayaran`)
+
+| Fitur | Cara Kerja |
+|---|---|
+| **Bayar Normal** | Pilih warga → pilih tagihan → input jumlah bayar + metode (tunai/transfer) |
+| **Bayar Parsial** | Bayar sebagian dari total tagihan. Sisa otomatis terhitung. Status tagihan → `angsuran` |
+| **Bayar Multi-Bulan** | Checklist beberapa bulan sekaligus (misal 12 bulan langsung). Submit 1x → backend loop create N pembayaran |
+| **Riwayat per Warga** | Tabel timeline pembayaran + detail (dibayar oleh admin siapa, kapan) |
+| **Validasi** | `jumlah_bayar` tidak boleh melebihi `sisa` tagihan (kecuali bayar multi-bulan: jumlah total tidak boleh melebihi total sisa semua tagihan yang dipilih) |
+
+#### Rekap Keuangan (`/admin/rekap`)
+- Total pemasukan per bulan / per tahun
 - Filter rentang tanggal
-- Daftar transaksi dengan detail (warga, bulan, jumlah, metode, admin)
-- **Export CSV** — download rekap
+- Daftar transaksi: nama warga, bulan, jumlah, metode, admin pencatat, tanggal
+- **Export CSV** — download rekap untuk periode tertentu
 
-#### Pengumuman
-- CRUD pengumuman: judul, isi, published/unpublished
-- Sorting: tanggal publish
-- Status draft / published
+#### Pengumuman (`/admin/pengumuman`)
+- CRUD pengumuman: judul, isi
+- Status: **draft** (hanya terlihat di admin) / **published** (tampil di halaman publik)
+- Diurutkan berdasarkan tanggal publish
 
-#### Manajemen Admin
+#### Manajemen Admin (`/admin/users`)
 - Tabel admin: nama, email, role, last login
-- Tambah/hapus admin, ganti role
-- Ga bisa hapus admin terakhir
+- Tambah admin baru, hapus admin, ganti role
+- Proteksi: tidak bisa menghapus admin terakhir
 
-#### Setting RT
-- Nama RT, alamat kantor, kontak
-- **Jumlah iuran tetap default**
-- No rekening (opsional)
-- Key-value pairs (gampang ditambah)
+#### Setting RT (`/admin/setting`)
+Form untuk mengupdate konfigurasi:
+
+| Key | Default | Fungsi |
+|---|---|---|
+| `rt_nama` | `RT 01 / RW 01` | Nama RT (tampil di beranda) |
+| `rt_alamat` | `""` | Alamat kantor RT |
+| `rt_kontak` | `""` | Nomor kontak / WhatsApp |
+| `iuran_fix` | `50000` | Jumlah iuran tetap bulanan (rupiah) |
+| `no_rekening` | `""` | Nomor rekening kas RT (opsional) |
 
 ---
 
@@ -120,40 +157,46 @@ Beranda_RT/
 ├── src/
 │   ├── backend/
 │   │   ├── db/
-│   │   │   ├── schema.ts        # Drizzle schema definitions
-│   │   │   ├── index.ts          # DB connection + init
-│   │   │   └── migrations/       # Auto-generated by Drizzle
+│   │   │   ├── schema.ts          # Drizzle schema definitions
+│   │   │   ├── index.ts            # DB connection + init
+│   │   │   └── migrations/         # Auto-generated by Drizzle
 │   │   ├── routes/
-│   │   │   ├── auth.ts           # Login, logout, me
-│   │   │   ├── warga.ts          # CRUD warga
-│   │   │   ├── tagihan.ts        # CRUD tagihan + bulk generate
-│   │   │   ├── pembayaran.ts     # Catat pembayaran
-│   │   │   ├── rekap.ts          # Rekap + export
-│   │   │   ├── pengumuman.ts     # CRUD pengumuman
-│   │   │   ├── admin.ts          # Manajemen admin
-│   │   │   └── setting.ts        # Setting RT
+│   │   │   ├── publik.ts           # Endpoints publik (cek iuran, pengumuman publik)
+│   │   │   ├── auth.ts             # Login, logout, me
+│   │   │   ├── dashboard.ts        # Stats dashboard
+│   │   │   ├── warga.ts            # CRUD warga
+│   │   │   ├── tagihan.ts          # CRUD tagihan + bulk generate
+│   │   │   ├── pembayaran.ts       # Catat pembayaran (single + bulk)
+│   │   │   ├── rekap.ts            # Rekap + export CSV
+│   │   │   ├── pengumuman.ts       # CRUD pengumuman
+│   │   │   ├── admin.ts            # Manajemen admin
+│   │   │   └── setting.ts          # Setting RT
 │   │   ├── middleware/
-│   │   │   ├── auth.ts           # JWT verify + role guard
-│   │   │   └── rate-limit.ts     # Rate limit buat endpoint publik
-│   │   ├── seeder.ts             # Seed admin default + setting default
-│   │   └── index.ts              # Hono entry point + static serve + SPA fallback
+│   │   │   ├── auth.ts             # JWT verify + role guard
+│   │   │   └── rate-limit.ts       # Rate limiter in-memory
+│   │   ├── seeder.ts               # Seed admin default + setting default
+│   │   └── index.ts                # Hono entry point + static serve + SPA fallback
 │   ├── frontend/
 │   │   ├── src/
-│   │   │   ├── pages/            # Per-page components
-│   │   │   ├── components/       # Shared UI components
-│   │   │   ├── lib/              # API client (fetch wrapper)
-│   │   │   └── App.tsx           # Router + layout
+│   │   │   ├── pages/              # Per-page components
+│   │   │   │   ├── publik/         # Beranda, Pengumuman, CekIuran, Tentang
+│   │   │   │   └── admin/          # Dashboard, Warga, Tagihan, dll
+│   │   │   ├── components/         # Shared UI components (Table, Modal, dll)
+│   │   │   ├── lib/                # API client (fetch wrapper), utils
+│   │   │   ├── hooks/              # Custom hooks
+│   │   │   └── App.tsx             # Router + layout
 │   │   ├── index.html
 │   │   ├── vite.config.ts
 │   │   ├── tailwind.config.ts
 │   │   └── tsconfig.json
 │   └── shared/
-│       └── types.ts
-├── Dockerfile                    # Multi-stage build
+│       └── types.ts                # Types shared frontend-backend
+├── Dockerfile                       # Multi-stage build
 ├── docker-compose.yml
 ├── drizzle.config.ts
 ├── package.json
 ├── tsconfig.json
+├── .gitignore
 └── README.md
 ```
 
@@ -161,82 +204,164 @@ Beranda_RT/
 
 ## 6. Data Model
 
+### Entity Relationship
+
+```
+┌─────────────┐       ┌─────────────────┐
+│   setting   │       │     admin       │
+│─────────────│       │─────────────────│
+│ key (PK)    │       │ id (PK)         │
+│ value       │       │ email (UK)      │
+│ updated_at  │       │ nama            │
+└─────────────┘       │ password (bcrypt)│
+                      │ role            │
+┌─────────────┐       │ created_at      │
+│   warga     │       │ last_login      │
+│─────────────│       └───────┬─────────┘
+│ id (PK)     │               │
+│ nama        │               │
+│ alamat      │               │
+│ no_rumah    │               │
+│ no_telp     │               │
+│ email       │               │
+│ created_at  │               │
+│ updated_at  │               │
+└──────┬──────┘               │
+       │ 1                   │
+       │                     │
+       │ n                   │
+┌──────┴──────────┐        │
+│    tagihan      │        │
+│─────────────────│        │
+│ id (PK)         │        │
+│ warga_id (FK)   │────────│ n │
+│ bulan           │        │   │
+│ jumlah_fix      │        │   │
+│ jumlah_tambahan │        │   │
+│ jumlah_total    │        │   │
+│ sisa            │        │   │
+│ status          │        │   │
+│ created_at      │        │   │
+│ updated_at      │        │   │
+└──────┬──────────┘        │   │
+       │ 1                 │   │
+       │                   │   │
+       │ n                 │   │
+┌──────┴────────────┐      │   │
+│   pembayaran      │      │   │
+│───────────────────│      │   │
+│ id (PK)           │      │   │
+│ tagihan_id (FK)   │──────┘   │
+│ jumlah_bayar      │          │
+│ sisa_setelah      │          │
+│ metode            │          │
+│ admin_id (FK)     │──────────┘
+│ keterangan        │
+│ paid_at           │
+└───────────────────┘
+
+┌──────────────────┐
+│   pengumuman     │
+│──────────────────│
+│ id (PK)          │
+│ judul            │
+│ isi              │
+│ published        │
+│ created_by (FK)──│──── admin
+│ created_at       │
+│ updated_at       │
+└──────────────────┘
+```
+
+### DDL
+
 ```sql
--- Setting (key-value config)
+-- ============================================================
+-- TABLE: setting — Konfigurasi RT (key-value)
+-- ============================================================
 CREATE TABLE setting (
   key         TEXT PRIMARY KEY,
   value       TEXT NOT NULL DEFAULT '',
-  updated_at  TEXT DEFAULT (datetime('now'))
+  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
--- Default keys: rt_nama, rt_alamat, rt_kontak, iuran_fix, no_rekening
 
--- Warga (residents)
+-- ============================================================
+-- TABLE: warga — Data penduduk RT
+-- ============================================================
 CREATE TABLE warga (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  nama        TEXT    NOT NULL,
-  alamat      TEXT    NOT NULL DEFAULT '',
-  no_rumah    TEXT    NOT NULL DEFAULT '',
-  no_telp     TEXT    NOT NULL DEFAULT '',
-  email       TEXT    DEFAULT '',
-  created_at  TEXT    DEFAULT (datetime('now')),
-  updated_at  TEXT    DEFAULT (datetime('now'))
+  nama        TEXT NOT NULL,
+  alamat      TEXT NOT NULL DEFAULT '',
+  no_rumah    TEXT NOT NULL DEFAULT '',
+  no_telp     TEXT NOT NULL DEFAULT '',
+  email       TEXT NOT NULL DEFAULT '',
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- Admin users
+-- ============================================================
+-- TABLE: admin — Pengguna dashboard
+-- ============================================================
 CREATE TABLE admin (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  email       TEXT    UNIQUE NOT NULL,
-  nama        TEXT    NOT NULL DEFAULT '',
-  password    TEXT    NOT NULL,           -- bcrypt hash
-  role        TEXT    NOT NULL DEFAULT 'admin' CHECK(role IN ('admin','pak_rt','bendahara')),
-  created_at  TEXT    DEFAULT (datetime('now')),
+  email       TEXT UNIQUE NOT NULL,
+  nama        TEXT NOT NULL DEFAULT '',
+  password    TEXT NOT NULL,             -- bcrypt hash via Bun.password
+  role        TEXT NOT NULL DEFAULT 'admin'
+              CHECK(role IN ('admin', 'pak_rt', 'bendahara')),
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
   last_login  TEXT
 );
 
--- Tagihan iuran (monthly dues)
--- 1 tagihan = 1 warga × 1 bulan
--- jumlah_fix = from setting.iuran_fix (snapshot saat generate)
--- jumlah_tambahan = tagihan tambahan variabel (0 = none)
--- jumlah_total = jumlah_fix + jumlah_tambahan
--- sisa = amount still owed (jumlah_total - total_paid)
--- status = belum | angsuran | lunas
+-- ============================================================
+-- TABLE: tagihan — Iuran per warga per bulan
+-- ============================================================
+-- jumlah_total   = jumlah_fix + jumlah_tambahan
+-- sisa           = jumlah_total - total_pembayaran
+-- status         = 'belum' | 'angsuran' | 'lunas'
+-- UNIQUE(warga_id, bulan) — 1 tagihan per warga per bulan
 CREATE TABLE tagihan (
   id                INTEGER PRIMARY KEY AUTOINCREMENT,
   warga_id          INTEGER NOT NULL REFERENCES warga(id),
-  bulan             TEXT    NOT NULL,     -- format: '2026-07'
-  jumlah_fix        INTEGER NOT NULL,     -- iuran tetap bulan ini
-  jumlah_tambahan   INTEGER NOT NULL DEFAULT 0, -- tagihan tambahan
-  jumlah_total      INTEGER NOT NULL,     -- total yg harus dibayar
-  sisa              INTEGER NOT NULL,     -- total - total_paid
-  status            TEXT    NOT NULL DEFAULT 'belum' CHECK(status IN ('belum','angsuran','lunas')),
-  created_at        TEXT    DEFAULT (datetime('now')),
-  updated_at        TEXT    DEFAULT (datetime('now')),
+  bulan             TEXT NOT NULL,        -- format: '2026-07'
+  jumlah_fix        INTEGER NOT NULL,     -- iuran tetap (snapshot dari setting)
+  jumlah_tambahan   INTEGER NOT NULL DEFAULT 0,  -- tagihan tambahan (opsional)
+  jumlah_total      INTEGER NOT NULL,     -- = jumlah_fix + jumlah_tambahan
+  sisa              INTEGER NOT NULL,     -- = jumlah_total - total dibayar
+  status            TEXT NOT NULL DEFAULT 'belum'
+                    CHECK(status IN ('belum', 'angsuran', 'lunas')),
+  created_at        TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at        TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE(warga_id, bulan)
 );
 
--- Pembayaran (payment records)
--- 1 pembayaran = bayar 1 tagihan (partial or full)
--- Untuk bayar multi-bulan: create N pembayaran sekaligus
+-- ============================================================
+-- TABLE: pembayaran — Riwayat pembayaran
+-- ============================================================
+-- 1 pembayaran = bayar 1 tagihan (partial atau full)
+-- bayar multi-bulan = N record pembayaran dalam 1 transaksi
 CREATE TABLE pembayaran (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   tagihan_id    INTEGER NOT NULL REFERENCES tagihan(id),
   jumlah_bayar  INTEGER NOT NULL,
-  sisa_setelah  INTEGER NOT NULL,         -- sisa tagihan setelah bayar ini
-  metode        TEXT    NOT NULL CHECK(metode IN ('tunai','transfer')),
+  sisa_setelah  INTEGER NOT NULL,         -- sisa tagihan SETELAH pembayaran ini
+  metode        TEXT NOT NULL CHECK(metode IN ('tunai', 'transfer')),
   admin_id      INTEGER NOT NULL REFERENCES admin(id),
-  keterangan    TEXT    DEFAULT '',        -- catatan opsional
-  paid_at       TEXT    DEFAULT (datetime('now'))
+  keterangan    TEXT NOT NULL DEFAULT '',
+  paid_at       TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- Pengumuman (announcements)
+-- ============================================================
+-- TABLE: pengumuman — Informasi untuk warga
+-- ============================================================
 CREATE TABLE pengumuman (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  judul       TEXT    NOT NULL,
-  isi         TEXT    NOT NULL DEFAULT '',
+  judul       TEXT NOT NULL,
+  isi         TEXT NOT NULL DEFAULT '',
   published   INTEGER NOT NULL DEFAULT 0,  -- 0=draft, 1=published
   created_by  INTEGER NOT NULL REFERENCES admin(id),
-  created_at  TEXT    DEFAULT (datetime('now')),
-  updated_at  TEXT    DEFAULT (datetime('now'))
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
 ```
 
@@ -254,170 +379,312 @@ CREATE INDEX idx_pembayaran_admin ON pembayaran(admin_id);
 CREATE INDEX idx_pengumuman_published ON pengumuman(published);
 ```
 
+### Trigger (Logic Level)
+
+Untuk menjaga konsistensi data `tagihan.sisa` dan `tagihan.status`, update dilakukan di **service layer** (bukan SQL trigger) setiap kali ada pembayaran baru:
+
+```
+Fungsi: catatPembayaran(tagihan_id, jumlah_bayar, ...)
+→ INSERT pembayaran
+→ UPDATE tagihan SET sisa = sisa - jumlah_bayar
+→ UPDATE tagihan SET status =
+    - 'lunas'     jika sisa <= 0
+    - 'angsuran'  jika sisa > 0 DAN ada pembayaran sebelumnya
+    - tetap       jika sisa == jumlah_total (belum)
+```
+
 ---
 
 ## 7. API Routes
 
-### Publik (rate limited)
-| Method | Path | Fungsi |
-|---|---|---|
-| GET | `/api/pengumuman` | Daftar pengumuman published (?page=&limit=) |
-| GET | `/api/pengumuman/{id}` | Detail pengumuman |
-| POST | `/api/cek-iuran` | Cek tagihan (body: {nama, no_rumah}) → tagihan + histori bayar |
+### 7.1 Publik (Rate Limited: 10 req/menit per IP)
 
-### Auth
-| Method | Path | Fungsi |
+| Method | Path | Deskripsi | Request / Response |
+|---|---|---|---|
+| GET | `/api/pengumuman` | Daftar pengumuman published | Query: `?page=1&limit=10` → `{data: [], total: N}` |
+| GET | `/api/pengumuman/{id}` | Detail pengumuman | → `{id, judul, isi, created_at}` |
+| POST | `/api/cek-iuran` | Cek tagihan warga | Body: `{nama, no_rumah}` → `{warga, tagihan: [], histori: []}` |
+
+### 7.2 Auth
+
+| Method | Path | Deskripsi |
 |---|---|---|
-| POST | `/api/auth/login` | Login (email + password) → JWT httpOnly cookie |
+| POST | `/api/auth/login` | Login (email + password) → set JWT httpOnly cookie |
 | POST | `/api/auth/logout` | Hapus cookie |
-| GET | `/api/auth/me` | Cek session (return admin + role) |
+| GET | `/api/auth/me` | Cek session → `{admin: {id, nama, email, role}}` atau 401 |
 
-### Admin (JWT required, role-checked)
+### 7.3 Admin (JWT Required + Role Guard)
+
+Semua endpoint di bawah prefix `/api/admin/`, memerlukan header `Cookie: token=<jwt>`. Role guard di middleware.
+
+#### Dashboard
 | Method | Path | Fungsi |
 |---|---|---|
-| GET | `/api/admin/dashboard` | Stats dashboard |
-| **Warga** | | |
-| GET/POST/PUT/DELETE | `/api/admin/warga[/{id}]` | CRUD warga (?q=&page=&limit=) |
-| **Tagihan** | | |
-| GET | `/api/admin/tagihan` | List tagihan (?bulan=&status=&warga_id=&page=&limit=) |
+| GET | `/api/admin/dashboard` | Stats: total warga, iuran bulan ini (lunas/angsuran/belum), total kas, tunggakan |
+
+#### Warga
+| Method | Path | Fungsi |
+|---|---|---|
+| GET | `/api/admin/warga` | List warga (query: `?q=&page=&limit=`) |
+| POST | `/api/admin/warga` | Tambah warga |
+| PUT | `/api/admin/warga/{id}` | Edit warga |
+| DELETE | `/api/admin/warga/{id}` | Hapus warga |
+
+#### Tagihan
+| Method | Path | Fungsi |
+|---|---|---|
+| GET | `/api/admin/tagihan` | List tagihan (query: `?bulan=&status=&warga_id=&page=&limit=`) |
 | POST | `/api/admin/tagihan` | Tambah tagihan individu |
-| PUT | `/api/admin/tagihan/{id}` | Edit tagihan |
-| DELETE | `/api/admin/tagihan/{id}` | Hapus tagihan |
-| POST | `/api/admin/tagihan/generate-bulk` | Generate tagihan bulan ini semua warga |
-| **Pembayaran** | | |
-| POST | `/api/admin/pembayaran` | Catat bayar (body: {tagihan_id, jumlah_bayar, metode, keterangan}) |
-| POST | `/api/admin/pembayaran/bulk` | Catat bayar multi-bulan (body: [{tagihan_id, jumlah_bayar, metode, keterangan}]) |
-| GET | `/api/admin/pembayaran?tagihan_id=` | Riwayat pembayaran per tagihan |
-| **Rekap** | | |
-| GET | `/api/admin/rekap?bulan=&tahun=` | Rekap keuangan |
-| GET | `/api/admin/rekap/export?bulan=&tahun=` | Download CSV |
-| **Pengumuman** | | |
-| GET/POST/PUT/DELETE | `/api/admin/pengumuman[/{id}]` | CRUD pengumuman (?page=&limit=) |
-| **Admin** | | |
-| GET/POST/DELETE | `/api/admin/users[/{id}]` | CRUD admin (admin only, cannot delete last admin) |
-| **Setting** | | |
-| GET/PUT | `/api/admin/setting` | Get/update setting RT (admin only) |
+| PUT | `/api/admin/tagihan/{id}` | Edit tagihan (ubah jumlah_tambahan, etc) |
+| DELETE | `/api/admin/tagihan/{id}` | Hapus tagihan (hanya jika sisa == jumlah_total) |
+| POST | `/api/admin/tagihan/generate-bulk` | Generate tagihan bulan ini untuk semua warga |
 
-### Frontend SPA Routes
-| Path | Halaman |
-|---|---|
-| `/` | Beranda publik |
-| `/pengumuman` | Daftar pengumuman |
-| `/pengumuman/:id` | Detail pengumuman |
-| `/cek-iuran` | Cek iuran |
-| `/tentang` | Tentang RT |
-| `/admin/*` | Admin dashboard (protected by React route) |
+#### Pembayaran
+| Method | Path | Fungsi |
+|---|---|---|
+| POST | `/api/admin/pembayaran` | Catat bayar 1 tagihan (body: `{tagihan_id, jumlah_bayar, metode, keterangan}`) |
+| POST | `/api/admin/pembayaran/bulk` | Catat bayar multi-bulan (body: `{pembayaran: [{tagihan_id, jumlah_bayar, metode, keterangan}]}`) |
+| GET | `/api/admin/pembayaran?tagihan_id=` | Riwayat pembayaran suatu tagihan |
 
-### SPA Fallback
-Hono serve static frontend dari `src/frontend/dist/`. Semua route non-API return `index.html` — React handle routingnya.
+#### Rekap
+| Method | Path | Fungsi |
+|---|---|---|
+| GET | `/api/admin/rekap` | Rekap keuangan (query: `?bulan=&tahun=&start=&end=&page=&limit=`) |
+| GET | `/api/admin/rekap/export` | Download CSV (query: `?bulan=&tahun=&start=&end=`) |
+
+#### Pengumuman
+| Method | Path | Fungsi |
+|---|---|---|
+| GET | `/api/admin/pengumuman` | List semua pengumuman (query: `?page=&limit=`) |
+| GET | `/api/admin/pengumuman/{id}` | Detail pengumuman |
+| POST | `/api/admin/pengumuman` | Tambah pengumuman |
+| PUT | `/api/admin/pengumuman/{id}` | Edit pengumuman |
+| DELETE | `/api/admin/pengumuman/{id}` | Hapus pengumuman |
+
+#### Admin Management
+| Method | Path | Fungsi |
+|---|---|---|
+| GET | `/api/admin/users` | List admin |
+| POST | `/api/admin/users` | Tambah admin (body: `{email, nama, password, role}`) |
+| PUT | `/api/admin/users/{id}` | Edit admin |
+| DELETE | `/api/admin/users/{id}` | Hapus admin (proteksi: tidak bisa hapus diri sendiri / admin terakhir) |
+
+#### Setting
+| Method | Path | Fungsi |
+|---|---|---|
+| GET | `/api/admin/setting` | Ambil semua setting |
+| PUT | `/api/admin/setting` | Update setting (body: `{key: value, ...}`) |
+
+### 7.4 Frontend SPA Routes
+
+| Path | Halaman | Auth |
+|---|---|---|
+| `/` | Beranda publik | ❌ |
+| `/pengumuman` | Daftar pengumuman | ❌ |
+| `/pengumuman/:id` | Detail pengumuman | ❌ |
+| `/cek-iuran` | Cek iuran | ❌ |
+| `/tentang` | Tentang RT | ❌ |
+| `/login` | Halaman login | ❌ |
+| `/admin` | Dashboard admin | ✅ Redirect ke `/login` jika belum login |
+| `/admin/*` | Semua halaman admin | ✅ |
+
+### 7.5 SPA Fallback
+
+Hono serve file statis dari `src/frontend/dist/`. Pola routing:
+
+```
+Request masuk
+├─ Path starts with "/api/" → Hono handler (API)
+├─ File exists di frontend/dist/ → serve static file (JS, CSS, images)
+└─ Otherwise → return index.html (React SPA handle routing)
+```
+
+Implementasi di Hono entry:
 
 ```ts
-// Pseudocode di Hono entry
-app.use('/*', serveStatic({ root: './src/frontend/dist' }));
+app.use('/*', serveStatic({ root: './src/frontend/dist' }))
 app.get('*', (c) => {
-  // API 404 → JSON. SPA route → index.html
-  if (c.req.path.startsWith('/api/')) return c.json({ error: 'Not found' }, 404);
-  return c.html(Bun.file('./src/frontend/dist/index.html').text());
-});
+  if (c.req.path.startsWith('/api/'))
+    return c.json({ error: 'Not found' }, 404)
+  return c.html(Bun.file('./src/frontend/dist/index.html').text())
+})
 ```
 
 ---
 
 ## 8. Seeder
 
-First run: cek apakah ada admin di DB. Kalo kosong, create:
+Saat pertama kali aplikasi dijalankan, seeder otomatis mengecek apakah sudah ada admin di database. Jika kosong, buat:
 
-```sql
--- Admin default
-INSERT INTO admin (email, nama, password, role)
-VALUES ('admin', 'Admin RT', '$2b$...hash...', 'admin');
+### Admin Default
 
--- Setting default
-INSERT INTO setting (key, value) VALUES
-  ('rt_nama', 'RT 01 / RW 01'),
-  ('rt_alamat', ''),
-  ('rt_kontak', ''),
-  ('iuran_fix', '50000'),
-  ('no_rekening', '');
-```
+| Field | Value |
+|---|---|
+| email | `admin` |
+| nama | `Admin RT` |
+| password | `admin` (bcrypt hash via `Bun.password.hash`) |
+| role | `admin` |
 
-Auth: `admin` / `admin` (hardcoded, bisa ganti password nanti dari dashboard).
+> Password bisa diubah dari dashboard setelah login.
+
+### Setting Default
+
+| key | value |
+|---|---|
+| `rt_nama` | `RT 01 / RW 01` |
+| `rt_alamat` | `""` |
+| `rt_kontak` | `""` |
+| `iuran_fix` | `50000` |
+| `no_rekening` | `""` |
 
 ---
 
-## 9. Docker
+## 9. Rate Limiter
 
-### Dockerfile (multi-stage)
+**Tujuan:** Mencegah brute force dan abuse pada endpoint publik.
+
+**Pendekatan:** In-memory rate limiter menggunakan `Map<string, {count: number, resetAt: number}>`. Tidak perlu dependency tambahan.
+
+### Konfigurasi
+
+| Endpoint | Maks | Window | Key |
+|---|---|---|---|
+| `POST /api/cek-iuran` | 10 request | 1 menit | `ip:cek-iuran` |
+| `POST /api/auth/login` | 5 request | 1 menit | `ip:login` |
+
+### Implementasi (Middleware Hono)
+
+```ts
+// middleware/rate-limit.ts
+interface RateLimitEntry {
+  count: number
+  resetAt: number
+}
+
+const store = new Map<string, RateLimitEntry>()
+
+// Cleanup stale entries every 5 minutes
+setInterval(() => {
+  const now = Date.now()
+  for (const [key, entry] of store) {
+    if (entry.resetAt < now) store.delete(key)
+  }
+}, 5 * 60 * 1000)
+
+export function rateLimit(max: number, windowMs: number) {
+  return async (c: Context, next: Next) => {
+    const ip = c.req.header('x-forwarded-for')?.split(',')[0]?.trim()
+             ?? c.req.header('x-real-ip')
+             ?? 'unknown'
+    const key = `${ip}:${c.req.path}`
+    const now = Date.now()
+    const entry = store.get(key)
+
+    if (!entry || entry.resetAt < now) {
+      store.set(key, { count: 1, resetAt: now + windowMs })
+      c.header('X-RateLimit-Remaining', String(max - 1))
+      return next()
+    }
+
+    if (entry.count >= max) {
+      return c.json({
+        error: 'Terlalu banyak permintaan. Silakan coba lagi nanti.'
+      }, 429)
+    }
+
+    entry.count++
+    c.header('X-RateLimit-Remaining', String(max - entry.count))
+    return next()
+  }
+}
+```
+
+### Penggunaan di Routes
+
+```ts
+app.use('/api/cek-iuran', rateLimit(10, 60_000))
+app.use('/api/auth/login', rateLimit(5, 60_000))
+```
+
+---
+
+## 10. Docker
+
+### Dockerfile (Multi-Stage Build)
+
 ```dockerfile
 # Stage 1: Build frontend
-FROM oven/bun:latest AS frontend
+FROM oven/bun:1 AS frontend
 WORKDIR /app
 COPY package.json bun.lock ./
-RUN bun install
+RUN bun install --frozen-lockfile
 COPY . .
 RUN bun run build:frontend
 
 # Stage 2: Production
-FROM oven/bun:latest AS production
+FROM oven/bun:1 AS production
 WORKDIR /app
 COPY package.json bun.lock ./
-RUN bun install --production
+RUN bun install --frozen-lockfile --production
 COPY --from=frontend /app/src/frontend/dist ./src/frontend/dist
 COPY src/backend ./src/backend
-COPY drizzle.config.ts ./
+COPY drizzle.config.ts tsconfig.json ./
 
 EXPOSE 3000
 CMD ["bun", "run", "src/backend/index.ts"]
 ```
 
 ### docker-compose.yml
+
 ```yaml
 services:
-  app:
+  beranda-rt:
     build: .
     ports:
       - "3000:3000"
     volumes:
-      - ./data:/app/data     # persist SQLite DB
+      - ./data:/app/data        # Persist SQLite database
     restart: unless-stopped
+    # No env vars needed — admin hardcoded, setting bisa diubah dari dashboard
 ```
-
-Note: no env vars needed — admin hardcoded `admin`/`admin`, setting bisa diedit dari dashboard.
 
 ---
 
-## 10. Tahapan (Phases)
+## 11. Tahapan (Phases)
 
 | Phase | Isi | Estimasi |
 |---|---|---|
-| **P1** | Setup project: Bun + Hono + Drizzle + SQLite + React Vite + Docker + seeder + SPA fallback | 1 hari |
-| **P2** | Auth (login JWT + role guard middleware) | 1 hari |
-| **P3** | Setting RT (CRUD) + CRUD Warga + table setting | 2 hari |
-| **P4** | Tagihan fix + generate bulk + tagihan tambahan + pembayaran (partial + multi-bulan) | 3 hari |
-| **P5** | Rekap Keuangan + Export CSV | 1 hari |
-| **P6** | Pengumuman + Permission checks semua route | 1 hari |
-| **P7** | Halaman publik: Beranda + Cek Iuran + Pengumuman + Tentang | 2 hari |
-| **P8** | Polish: error handling, loading state, confirm dialog, toast, pagination | 1 hari |
-| **P9** | Docker final, testing, deploy via CF Tunnel | 1 hari |
+| **P1** | **Setup Project** — Bun + Hono + Drizzle + SQLite + React Vite + Tailwind + Dockerfile + docker-compose + struktur folder + seeder + SPA fallback | 1 hari |
+| **P2** | **Auth** — Login page, JWT middleware, role guard middleware, logout, protected routes di React | 1 hari |
+| **P3** | **Setting + Warga** — CRUD setting RT, CRUD warga, tabel warga di admin, search + pagination | 2 hari |
+| **P4** | **Tagihan + Pembayaran** — Generate bulk, CRUD tagihan, tagihan tambahan, pembayaran single + parsial + multi-bulan, histori | 3 hari |
+| **P5** | **Rekap Keuangan** — Tabel rekap, filter, grafik Chart.js, export CSV | 1 hari |
+| **P6** | **Pengumuman** — CRUD pengumuman, published/draft, permission checks semua route | 1 hari |
+| **P7** | **Halaman Publik** — Beranda, Pengumuman list + detail, Cek Iuran (form + result), Tentang RT | 2 hari |
+| **P8** | **Polish** — Error handling global, loading state, confirm dialog hapus, toast notifikasi, UI refinements, responsive | 1 hari |
+| **P9** | **Deploy** — Testing final, Docker image, deploy via docker-compose, Cloudflare Tunnel setup, dokumentasi README | 1 hari |
+
+**Total estimasi: 13 hari kerja**
 
 ---
 
-## 11. Open Questions (Resolved)
+## 12. Open Questions (Resolved)
 
 | Pertanyaan | Keputusan |
 |---|---|
-| Admin pertama? | Hardcoded: user `admin`, pass `admin`. Bisa ganti password dari dashboard |
-| No rumah di cek iuran? | Ya, jadi validasi tambahan biar ga sembarangan cek |
-| Tabel setting? | Ya, key-value. isi: rt_nama, rt_alamat, rt_kontak, iuran_fix, no_rekening |
-| Pembayaran parsial? | Ya. Field `sisa` di tagihan, status `angsuran` |
-| Bayar multi-bulan? | Ya. Form bulk: pilih N tagihan → submit N pembayaran sekaligus |
-| Tagihan tambahan? | Ya. `jumlah_tambahan` per tagihan, bisa 0 |
-| Ekspor? | CSV doang. PDF skip (YAGNI) |
-| Grafik? | Chart.js via react-chartjs-2 |
-| Pembayaran online? | No. Admin/Bendahara catet manual (tunai / transfer) |
-| WhatsApp gateway? | No. Skip (YAGNI) |
-| DB? | SQLite via bun:sqlite |
-| Framework? | Hono |
-| Container? | Single container, multi-stage build |
-| SPA fallback? | Ya. Non-API routes serve index.html |
-| Rate limit publik? | Ya. Endpoint cek-iuran + login |
+| **Admin pertama darimana?** | Hardcoded seeder: user `admin`, pass `admin`. Bisa ganti password dari dashboard. |
+| **Auth pakai apa?** | Email + password (bcrypt via `Bun.password`), JWT httpOnly cookie. Skip Google OAuth (YAGNI). |
+| **Database?** | SQLite via `bun:sqlite`. Backup cukup copy 1 file. |
+| **Framework backend?** | Hono (Bun-native, mature, multi-runtime). |
+| **Container?** | Single container, multi-stage Docker build. |
+| **Iuran tetap + tambahan?** | Ya. `jumlah_fix` dari setting, `jumlah_tambahan` per tagihan (0 = tidak ada). |
+| **Pembayaran parsial?** | Ya. Field `sisa` di tagihan, status `angsuran`. |
+| **Bayar multi-bulan?** | Ya. Form checklist beberapa bulan, submit bulk pembayaran. |
+| **No rumah di Cek Iuran?** | Ya, sebagai validasi tambahan (warga RT tahu nomor rumah sendiri). |
+| **Tabel setting?** | Ya, key-value. Untuk konfigurasi RT dan iuran default. |
+| **Rate limit?** | In-memory Map-based (5-10 req/menit per IP). Tidak perlu Redis. |
+| **Ekspor data?** | CSV doang. PDF skip (YAGNI). |
+| **Grafik?** | Chart.js via `react-chartjs-2`. |
+| **Pembayaran online?** | Tidak. Admin/Bendahara catet manual (tunai / transfer). |
+| **WhatsApp gateway?** | Tidak. Skip (YAGNI). |
+| **Log aktivitas?** | Tidak. Cukup dari timestamp di tabel. Skip (YAGNI). |
