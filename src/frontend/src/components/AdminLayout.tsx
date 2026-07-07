@@ -22,6 +22,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="p-5 text-lg font-bold border-b border-gray-700">Beranda RT</div>
         <nav className="flex-1 p-4 space-y-1">
           <a href="/admin" className="block px-4 py-2 rounded hover:bg-[#1e293b] text-sm">Dashboard</a>
+          <a href="/admin/setting" className="block px-4 py-2 rounded hover:bg-[#1e293b] text-sm">Setting RT</a>
           <a href="/admin/warga" className="block px-4 py-2 rounded hover:bg-[#1e293b] text-sm">Warga</a>
           <a href="/admin/tagihan" className="block px-4 py-2 rounded hover:bg-[#1e293b] text-sm">Tagihan</a>
           <a href="/admin/rekap" className="block px-4 py-2 rounded hover:bg-[#1e293b] text-sm">Rekap</a>
