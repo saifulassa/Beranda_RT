@@ -121,16 +121,16 @@ export async function getStats() {
 // ─── Tagihan ─────────────────────────────────────────
 export interface Tagihan {
   id: number;
-  warga_id: number;
-  warga_nama: string;
-  warga_no_rumah: string | null;
+  wargaId: number;
+  wargaNama: string;
+  wargaNoRumah: string | null;
   bulan: string;
-  jumlah_fix: number;
-  jumlah_tambahan: number;
-  jumlah_total: number;
+  jumlahFix: number;
+  jumlahTambahan: number;
+  jumlahTotal: number;
   sisa: number;
   status: string;
-  created_at?: string;
+  createdAt?: string;
 }
 
 export async function getTagihan(params: {
@@ -214,4 +214,84 @@ export async function generateBulkTagihan(bulan: string) {
     bulan: string;
     iuran_fix: number;
   }>;
+}
+
+// ─── Pembayaran ───────────────────────────────────────
+export interface Pembayaran {
+  id: number;
+  tagihanId: number;
+  jumlahBayar: number;
+  sisaSetelah: number;
+  metode: string;
+  keterangan: string;
+  adminId: number;
+  paidAt: string;
+  tagihanBulan: string;
+  wargaNama: string;
+  wargaNoRumah: string | null;
+  tagihanJumlahFix: number;
+  tagihanJumlahTambahan: number;
+}
+
+export async function getPembayaran(params: {
+  tagihan_id?: number;
+  warga_id?: number;
+  metode?: string;
+  bulan?: string;
+  page?: number;
+  limit?: number;
+}) {
+  const q = new URLSearchParams();
+  if (params.tagihan_id) q.set("tagihan_id", String(params.tagihan_id));
+  if (params.warga_id) q.set("warga_id", String(params.warga_id));
+  if (params.metode) q.set("metode", params.metode);
+  if (params.bulan) q.set("bulan", params.bulan);
+  if (params.page) q.set("page", String(params.page));
+  if (params.limit) q.set("limit", String(params.limit));
+  const r = await fetch(`${BASE}/admin/pembayaran?${q}`);
+  if (!r.ok) throw new Error("Gagal ambil histori");
+  return r.json() as Promise<{
+    data: Pembayaran[];
+    total: number;
+    page: number;
+    limit: number;
+  }>;
+}
+
+export async function createPembayaran(data: {
+  tagihan_id: number;
+  jumlah_bayar: number;
+  metode?: string;
+  keterangan?: string;
+}) {
+  const r = await fetch(`${BASE}/admin/pembayaran`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({ error: "Gagal bayar" }));
+    throw new Error(err.error || "Gagal bayar");
+  }
+  return r.json();
+}
+
+export interface BulkPembayaranItem {
+  tagihan_id: number;
+  jumlah_bayar: number;
+  metode?: string;
+  keterangan?: string;
+}
+
+export async function createBulkPembayaran(items: BulkPembayaranItem[]) {
+  const r = await fetch(`${BASE}/admin/pembayaran/bulk`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ pembayaran: items }),
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({ error: "Gagal bayar bulk" }));
+    throw new Error(err.error || "Gagal bayar bulk");
+  }
+  return r.json();
 }

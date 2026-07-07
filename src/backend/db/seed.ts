@@ -52,11 +52,11 @@ export async function seed(db: any, sqlite: Database) {
   }
 
   // Sample pembayaran (warga1 Jan & warga2 Jan)
-  sqlite.run("INSERT INTO pembayaran (tagihan_id, jumlah_bayar, sisa_setelah, metode) VALUES (?,?,?,?)",
-    [1, 50000, 0, "tunai"]);
-  sqlite.run("INSERT INTO pembayaran (tagihan_id, jumlah_bayar, sisa_setelah, metode) VALUES (?,?,?,?)",
-    [7, 50000, 0, "transfer"]);
-  sqlite.run("UPDATE tagihan SET status = 'lunas' WHERE id IN (1,7)");
+  sqlite.run("INSERT INTO pembayaran (tagihan_id, jumlah_bayar, sisa_setelah, metode, admin_id, paid_at) VALUES (?,?,?,?,?,?)",
+    [1, 50000, 0, "tunai", 1, "2026-01-15 09:00:00"]);
+  sqlite.run("INSERT INTO pembayaran (tagihan_id, jumlah_bayar, sisa_setelah, metode, admin_id, paid_at) VALUES (?,?,?,?,?,?)",
+    [7, 50000, 0, "transfer", 1, "2026-01-20 10:30:00"]);
+  sqlite.run("UPDATE tagihan SET status = 'lunas', sisa = 0 WHERE id IN (1,7)");
   console.log("✅ Sample data: 4 warga (2 KK), tagihan Jan-Jun, 2 pembayaran");
 
   // Sample pengumuman

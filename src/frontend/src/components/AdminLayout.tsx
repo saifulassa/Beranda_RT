@@ -25,6 +25,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <a href="/admin/setting" className="block px-4 py-2 rounded hover:bg-[#1e293b] text-sm">Setting RT</a>
           <a href="/admin/warga" className="block px-4 py-2 rounded hover:bg-[#1e293b] text-sm">Warga</a>
           <a href="/admin/tagihan" className="block px-4 py-2 rounded hover:bg-[#1e293b] text-sm">Tagihan</a>
+          <a href="/admin/pembayaran" className="block px-4 py-2 rounded hover:bg-[#1e293b] text-sm">Bayar</a>
+          <a href="/admin/history-pembayaran" className="block px-4 py-2 rounded hover:bg-[#1e293b] text-sm">Histori Bayar</a>
           <a href="/admin/rekap" className="block px-4 py-2 rounded hover:bg-[#1e293b] text-sm">Rekap</a>
           <a href="/admin/pengumuman" className="block px-4 py-2 rounded hover:bg-[#1e293b] text-sm">Pengumuman</a>
         </nav>
