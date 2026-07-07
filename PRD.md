@@ -400,7 +400,8 @@ Fungsi: catatPembayaran(tagihan_id, jumlah_bayar, ...)
 ### 7.1 Publik (Rate Limited: 10 req/menit per IP)
 
 | Method | Path | Deskripsi | Request / Response |
-|---|---|---|---|
+|---|---|---|---|---|
+| GET | `/api` | Data utama beranda publik | → `{total_warga, total_kk, pemasukan_bulan_ini, pengeluaran_bulan_ini, saldo_bulan_ini}` |
 | GET | `/api/pengumuman` | Daftar pengumuman published | Query: `?page=1&limit=10` → `{data: [], total: N}` |
 | GET | `/api/pengumuman/{id}` | Detail pengumuman | → `{id, judul, isi, created_at}` |
 | POST | `/api/cek-iuran` | Cek tagihan warga | Body: `{nama, no_rumah}` → `{warga, tagihan: [], histori: []}` |
