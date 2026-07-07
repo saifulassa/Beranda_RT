@@ -1,0 +1,17 @@
+services:
+  app:
+    build: .
+    container_name: beranda-rt
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - DB_PATH=/app/data/beranda_rt.db
+      - JWT_SECRET=${JWT_SECRET:-beranda-rt-secret-change-in-production}
+      - NODE_ENV=production
+    volumes:
+      - beranda-rt-data:/app/data
+
+volumes:
+  beranda-rt-data:
