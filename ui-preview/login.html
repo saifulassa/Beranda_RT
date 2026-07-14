@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login Admin — Preview</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: { extend: { colors: { github: { bg: '#0d1117', card: '#161b22', border: '#30363d', text: '#c9d1d9', muted: '#8b949e', blue: '#1f6feb', green: '#3fb950', red: '#f85149' } } } }
+}
+</script>
+<style>
+body { background: #0d1117; color: #c9d1d9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+.card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; }
+.input-field { background: #0d1117; border: 1px solid #30363d; border-radius: 6px; padding: 10px 12px; color: #c9d1d9; width: 100%; }
+.input-field:focus { border-color: #1f6feb; outline: none; }
+.btn-blue { background: #1f6feb; color: #fff; padding: 10px; border-radius: 6px; font-weight: 500; width: 100%; cursor: pointer; }
+.btn-blue:hover { background: #388bfd; }
+</style>
+</head>
+<body>
+<div class="card p-8 w-full max-w-sm mx-4">
+  <div class="text-center mb-6">
+    <div class="text-3xl mb-2">🏠</div>
+    <h1 class="text-xl font-bold">Beranda RT 01</h1>
+    <p class="text-[#8b949e] text-sm mt-1">Panel Admin</p>
+  </div>
+
+  <form>
+    <div class="mb-4">
+      <label class="block text-sm mb-1">Username</label>
+      <input type="text" class="input-field" placeholder="Masukkan username" value="admin">
+    </div>
+    <div class="mb-6">
+      <label class="block text-sm mb-1">Password</label>
+      <input type="password" class="input-field" placeholder="•••••••••" value="admin">
+    </div>
+    <button type="submit" class="btn-blue">Masuk</button>
+  </form>
+
+  <div class="mt-4 p-3 bg-[rgba(248,81,73,0.1)] border border-[rgba(248,81,73,0.3)] rounded-md text-sm text-[#f85149] hidden">
+    ⚠️ Username atau password salah
+  </div>
+
+  <p class="text-center text-[#8b949e] text-xs mt-4">
+    <a href="#" class="hover:text-[#1f6feb]">← Kembali ke Beranda</a>
+  </p>
+</div>
+</body>
+</html>

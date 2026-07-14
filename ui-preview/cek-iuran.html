@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cek Iuran — Preview</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: { extend: { colors: { github: { bg: '#0d1117', card: '#161b22', border: '#30363d', text: '#c9d1d9', muted: '#8b949e', blue: '#1f6feb', green: '#3fb950', red: '#f85149' } } } }
+}
+</script>
+<style>
+body { background: #0d1117; color: #c9d1d9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+.card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; }
+.btn-blue { background: #1f6feb; color: #fff; padding: 8px 16px; border-radius: 6px; font-weight: 500; }
+.btn-blue:hover { background: #388bfd; }
+.input-field { background: #0d1117; border: 1px solid #30363d; border-radius: 6px; padding: 8px 12px; color: #c9d1d9; width: 100%; }
+.input-field:focus { border-color: #1f6feb; outline: none; }
+.tag { padding: 2px 8px; border-radius: 9999px; font-size: 12px; font-weight: 500; }
+.tag-lunas { background: rgba(63,185,80,0.15); color: #3fb950; }
+.tag-belum { background: rgba(248,81,73,0.15); color: #f85149; }
+.tag-angsuran { background: rgba(210,153,34,0.15); color: #d29922; }
+</style>
+</head>
+<body>
+<div class="max-w-4xl mx-auto px-4">
+  <nav class="flex items-center justify-between py-4 border-b border-[#30363d]">
+    <div class="flex items-center gap-2">
+      <span class="text-xl font-bold">🏠 Beranda RT 01</span>
+    </div>
+    <div class="flex items-center gap-4 text-sm">
+      <a href="#" class="text-[#8b949e] hover:text-[#c9d1d9]">Beranda</a>
+      <a href="#" class="text-[#8b949e] hover:text-[#c9d1d9]">Pengumuman</a>
+      <a href="#" class="text-[#1f6feb] font-medium">Cek Iuran</a>
+      <a href="#" class="text-[#8b949e] hover:text-[#c9d1d9]">Tentang</a>
+      <a href="#" class="text-[#1f6feb]">Login</a>
+    </div>
+  </nav>
+
+  <!-- Form Cek Iuran -->
+  <div class="card p-6 mt-8">
+    <h1 class="text-2xl font-bold mb-2">💰 Cek Iuran Warga</h1>
+    <p class="text-[#8b949e] mb-6">Masukkan nama dan nomor rumah untuk melihat status tagihan Anda.</p>
+    <div class="grid grid-cols-2 gap-4 mb-4">
+      <div>
+        <label class="block text-sm mb-1">Nama Lengkap</label>
+        <input type="text" class="input-field" placeholder="Cth: Budi Santoso" value="Budi Santoso">
+      </div>
+      <div>
+        <label class="block text-sm mb-1">Nomor Rumah</label>
+        <input type="text" class="input-field" placeholder="Cth: 12" value="12">
+      </div>
+    </div>
+    <button class="btn-blue">🔍 Cek Tagihan</button>
+  </div>
+
+  <!-- Hasil -->
+  <div class="card p-6 mt-6">
+    <div class="flex justify-between items-center mb-4">
+      <h2 class="text-lg font-bold">Data Warga</h2>
+      <span class="text-[#8b949e] text-sm">No. Rumah: 12</span>
+    </div>
+    <div class="grid grid-cols-2 gap-4 mb-6 text-sm">
+      <div><span class="text-[#8b949e]">Nama:</span> Budi Santoso</div>
+      <div><span class="text-[#8b949e]">Kontak:</span> 0812-3456-7891</div>
+    </div>
+
+    <h3 class="font-bold mb-3">Riwayat Tagihan</h3>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-[#30363d] text-[#8b949e]">
+            <th class="text-left py-2">Bulan</th>
+            <th class="text-left py-2">Iuran Fix</th>
+            <th class="text-left py-2">Tambahan</th>
+            <th class="text-left py-2">Total</th>
+            <th class="text-left py-2">Dibayar</th>
+            <th class="text-left py-2">Sisa</th>
+            <th class="text-left py-2">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="border-b border-[#30363d]">
+            <td class="py-3">Juli 2026</td>
+            <td>Rp50.000</td>
+            <td>Rp10.000</td>
+            <td>Rp60.000</td>
+            <td>Rp0</td>
+            <td>Rp60.000</td>
+            <td><span class="tag tag-belum">Belum</span></td>
+          </tr>
+          <tr class="border-b border-[#30363d]">
+            <td class="py-3">Juni 2026</td>
+            <td>Rp50.000</td>
+            <td>Rp0</td>
+            <td>Rp50.000</td>
+            <td>Rp50.000</td>
+            <td>Rp0</td>
+            <td><span class="tag tag-lunas">Lunas</span></td>
+          </tr>
+          <tr class="border-b border-[#30363d]">
+            <td class="py-3">Mei 2026</td>
+            <td>Rp50.000</td>
+            <td>Rp20.000</td>
+            <td>Rp70.000</td>
+            <td>Rp35.000</td>
+            <td>Rp35.000</td>
+            <td><span class="tag tag-angsuran">Angsuran</span></td>
+          </tr>
+          <tr>
+            <td class="py-3">April 2026</td>
+            <td>Rp50.000</td>
+            <td>Rp0</td>
+            <td>Rp50.000</td>
+            <td>Rp50.000</td>
+            <td>Rp0</td>
+            <td><span class="tag tag-lunas">Lunas</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="mt-4 pt-4 border-t border-[#30363d] flex justify-between text-sm">
+      <span class="text-[#8b949e]">Total Belum Dibayar:</span>
+      <span class="font-bold text-[#f85149]">Rp95.000</span>
+    </div>
+  </div>
+
+  <!-- Histori Pembayaran -->
+  <div class="card p-6 mt-4">
+    <h3 class="font-bold mb-3">📜 Histori Pembayaran</h3>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-[#30363d] text-[#8b949e]">
+            <th class="text-left py-2">Tanggal</th>
+            <th class="text-left py-2">Untuk Bulan</th>
+            <th class="text-left py-2">Jumlah</th>
+            <th class="text-left py-2">Metode</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="border-b border-[#30363d]">
+            <td class="py-2">10-06-2026</td>
+            <td>Juni 2026</td>
+            <td>Rp50.000</td>
+            <td>Tunai</td>
+          </tr>
+          <tr class="border-b border-[#30363d]">
+            <td class="py-2">05-05-2026</td>
+            <td>Mei 2026</td>
+            <td>Rp35.000</td>
+            <td>Transfer</td>
+          </tr>
+          <tr>
+            <td class="py-2">05-04-2026</td>
+            <td>April 2026</td>
+            <td>Rp50.000</td>
+            <td>Tunai</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer class="border-t border-[#30363d] mt-8 py-6 text-center text-[#8b949e] text-sm">
+    <p>© 2026 RT 01 / RW 01 — Portal Warga</p>
+  </footer>
+</div>
+</body>
+</html>
